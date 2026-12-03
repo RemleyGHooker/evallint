@@ -90,6 +90,36 @@ class ReportingTests(unittest.TestCase):
             self.assertEqual(codes(lint(root, ignore=["I203", "W201"])[0]), [])
 
 
+class SuppressionTests(unittest.TestCase):
+    def test_line_directive_with_code(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = make_repo(Path(d), "<!-- evallint: ignore W201 -->\nAn exciting 50% rate.\n\nAnother 40% rate.\n")
+            f = lint(root)[0]
+            self.assertEqual([(x.code, x.line) for x in f], [("W201", 4), ("I203", 1)])
+
+    def test_line_directive_without_code_silences_all(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = make_repo(Path(d), "An exciting 50% rate. <!-- evallint: ignore -->\n\nSee `runs/none.json`.\n")
+            self.assertEqual(codes(lint(root)[0]), ["E101"])
+
+    def test_directive_skips_blank_lines(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = make_repo(Path(d), "<!-- evallint: ignore E101 -->\n\nSee `runs/none.json`.\n")
+            self.assertEqual(codes(lint(root)[0]), [])
+
+    def test_file_directive(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = make_repo(Path(d), "<!-- evallint: ignore-file W201 I203 -->\nAn exciting 50% rate.\n\nSee `runs/none.json`.\n",
+                             {"notes.md": "A 30% rate.\n"})
+            f = lint(root)[0]
+            self.assertEqual(sorted((x.code, x.file) for x in f), [("E101", "README.md"), ("W201", "notes.md")])
+
+    def test_tex_comment_directive(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = make_repo(Path(d), "ok\n", {"paper.tex": "% evallint: ignore E101\n\\includegraphics{figs/a.png}\n"})
+            self.assertEqual(codes(lint(root)[0]), [])
+
+
 class ResultsTests(unittest.TestCase):
     def test_wilson(self):
         lo, hi = wilson_interval(1, 6)

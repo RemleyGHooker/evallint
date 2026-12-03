@@ -324,6 +324,68 @@ def check_table_numbers(root: Path, docs: list[Path], tallies) -> list[Finding]:
     return findings
 
 
+# ------------------------------------------------------- inline suppression
+
+_DIRECTIVE = re.compile(r"evallint:\s*(ignore-file|ignore)\b([^\n>]*)", re.I)
+_CODE = re.compile(r"\b[EWI]\d{3}\b")
+
+
+def _suppressions(path: Path) -> tuple[set[str] | None, dict[int, set[str] | None]]:
+    """Read `evallint: ignore` directives from a writeup.
+
+    `<!-- evallint: ignore W201 -->` (or `% evallint: ignore W201` in LaTeX)
+    silences the named codes on its own line and, when the comment stands alone
+    on a line, on the next line with text.
+    With no codes it silences everything there. `evallint: ignore-file ...`
+    applies to the whole file. Returns (file_codes, {line: codes}); a value of
+    None means every code. An empty file set means no file-level directive.
+    """
+    file_codes: set[str] | None = set()
+    by_line: dict[int, set[str] | None] = {}
+    try:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return file_codes, by_line
+
+    def merge(current, new):
+        if current is None or new is None:
+            return None
+        return current | new
+
+    for i, line in enumerate(lines, 1):
+        for m in _DIRECTIVE.finditer(line):
+            codes: set[str] | None = set(c.upper() for c in _CODE.findall(m.group(2))) or None
+            if m.group(1).lower() == "ignore-file":
+                file_codes = merge(file_codes, codes)
+                continue
+            targets = [i]
+            rest = re.sub(r"<!--.*?-->|%.*$", "", line).strip()
+            if not rest:  # the comment stands alone, so it covers the next line with text
+                nxt = i + 1
+                while nxt <= len(lines) and not lines[nxt - 1].strip():
+                    nxt += 1
+                if nxt <= len(lines):
+                    targets.append(nxt)
+            for t in targets:
+                by_line[t] = merge(by_line[t], codes) if t in by_line else codes
+    return file_codes, by_line
+
+
+def _apply_suppressions(root: Path, findings: list[Finding]) -> list[Finding]:
+    cache: dict[str, tuple[set[str] | None, dict[int, set[str] | None]]] = {}
+    kept = []
+    for f in findings:
+        if f.file not in cache:
+            cache[f.file] = _suppressions(root / f.file)
+        file_codes, by_line = cache[f.file]
+        if file_codes is None or f.code in file_codes:
+            continue
+        if f.line in by_line and (by_line[f.line] is None or f.code in by_line[f.line]):
+            continue
+        kept.append(f)
+    return kept
+
+
 # --------------------------------------------------------------------- main
 
 def lint(
@@ -342,6 +404,7 @@ def lint(
         paths = [(root / r) if not Path(r).is_absolute() else Path(r) for r in results]
         res_findings, tallies = check_results(root, paths, group_by, outcomes, min_n)
         findings += res_findings + check_table_numbers(root, docs, tallies)
+    findings = _apply_suppressions(root, findings)
     skip = set(ignore)
     findings = [f for f in findings if f.code not in skip]
     order = {s: i for i, s in enumerate(SEVERITIES)}

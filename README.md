@@ -54,6 +54,15 @@ A results file is JSON, JSONL, or CSV with one record per sample: a field naming
 
 With `--results`, it also prints every count with its rate and 95% Wilson interval, ready to paste.
 
+To silence one finding where it occurs, put a comment on that line or the line above:
+
+```
+<!-- evallint: ignore W201 -->
+Detection fell from 100% to 17%.
+```
+
+Leave the code off to silence everything on that line. `<!-- evallint: ignore-file I203 -->` applies to the whole file. In LaTeX, use `% evallint: ignore E101`.
+
 Options: `--ignore CODE ...` to skip checks, `--strict` to fail on warnings, `--format json` for machines. Exit status is 1 when there are errors, so it can run in CI.
 
 ## Limits
