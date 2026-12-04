@@ -20,7 +20,7 @@ README.md:41: info I203: promotional wording: "exciting". Let the numbers carry 
 pip install git+https://github.com/RemleyGHooker/evallint
 ```
 
-No dependencies. Python 3.10+.
+No dependencies unless you read Inspect logs. Python 3.10+.
 
 ## Use
 
@@ -38,6 +38,15 @@ evallint . --results runs/manifest.json --group-by intended_class
 
 A results file is JSON, JSONL, or CSV with one record per sample: a field naming the category and one or more true/false outcome fields. JSON may be a plain list or an object with a `samples` list.
 
+Or read [Inspect](https://inspect.aisi.org.uk/) logs directly:
+
+```
+pip install 'evallint[inspect]'
+evallint . --inspect-logs logs --group-by vulnerability_class
+```
+
+Each scorer becomes an outcome (`score:match`). `--group-by` takes a sample metadata key, `task`, or `model`. Only clean pass/fail scores are counted; errored samples and partial-credit scores are left out and reported.
+
 ## Checks
 
 | Code | Severity | What it catches |
@@ -50,9 +59,11 @@ A results file is JSON, JSONL, or CSV with one record per sample: a field naming
 | W202 | warning | Rates compared ("drops", "outperforms") with no interval or test. |
 | W301 | warning | A category has fewer than `--min-n` samples (default 30). |
 | W302 | warning | The results file records no model ID or no run date. |
+| W305 | warning | An Inspect log's status is not `success`, so its rates cover only part of the run. |
 | I203 | info | Promotional wording. |
+| I304 | info | Samples in an Inspect log left out of the counts (errored, unscored, or not pass/fail). |
 
-With `--results`, it also prints every count with its rate and 95% Wilson interval, ready to paste.
+With `--results` or `--inspect-logs`, it also prints every count with its rate and 95% Wilson interval, ready to paste.
 
 To silence one finding where it occurs, put a comment on that line or the line above:
 
@@ -69,6 +80,7 @@ Options: `--ignore CODE ...` to skip checks, `--strict` to fail on warnings, `--
 
 - The text checks are heuristics on prose. They will miss things and sometimes flag a sentence that is fine. Use `--ignore` freely.
 - E303 only reads markdown and LaTeX table rows. It does not read numbers out of figures.
+- The Inspect reader has only been tested on logs from Inspect's built-in fake model, on inspect-ai 0.3.294.
 - It checks reporting, not science. A repo that passes can still be wrong.
 
 ## Develop

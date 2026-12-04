@@ -3,4 +3,4 @@
 from .core import Finding, lint, wilson_interval
 
 __all__ = ["Finding", "lint", "wilson_interval"]
-__version__ = "0.2.0"
+__version__ = "0.3.0"

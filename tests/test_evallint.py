@@ -161,6 +161,72 @@ class ResultsTests(unittest.TestCase):
             self.assertEqual(tally(load_records(p / "r.jsonl")[0], "cls", None)["all"]["ok"], [1, 2])
 
 
+try:
+    import inspect_ai  # noqa: F401
+    HAVE_INSPECT = True
+except ImportError:
+    HAVE_INSPECT = False
+
+
+def write_inspect_log(log_dir: Path, spec: dict[str, tuple[int, int]]) -> None:
+    """spec[class] = (n, correct). Runs a real Inspect eval against the built-in fake model."""
+    from inspect_ai import Task, eval as inspect_eval
+    from inspect_ai.dataset import Sample
+    from inspect_ai.model import ModelOutput, get_model
+    from inspect_ai.scorer import match
+    from inspect_ai.solver import generate
+
+    data, outputs = [], []
+    for cls, (n, correct) in spec.items():
+        for i in range(n):
+            data.append(Sample(input="Say yes.", target="yes", metadata={"cls": cls, "hard": i % 2 == 0}))
+            outputs.append(ModelOutput.from_content("mockllm/model", "yes" if i < correct else "no"))
+    model = get_model("mockllm/model", custom_outputs=outputs)
+    inspect_eval(Task(dataset=data, solver=generate(), scorer=match()), model=model,
+                 log_dir=str(log_dir), display="none", max_connections=1)
+
+
+@unittest.skipUnless(HAVE_INSPECT, "inspect-ai not installed")
+class InspectLogTests(unittest.TestCase):
+    def test_counts_small_n_and_table_check(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = make_repo(Path(d), "| class | match |\n|---|---|\n| big | 75% |\n| small | 90% |\n")
+            write_inspect_log(root / "logs", {"big": (40, 30), "small": (5, 1)})
+            findings, tallies = lint(root, inspect_logs="logs", group_by="cls")
+            (counts,) = tallies.values()
+            self.assertEqual(counts["big"], {"score:match": [30, 40]})
+            self.assertEqual(counts["small"], {"score:match": [1, 5]})
+            self.assertEqual(counts["all"], {"score:match": [31, 45]})
+            small = [f for f in findings if f.code == "W301"]
+            self.assertEqual(len(small), 1)
+            self.assertIn("`small`", small[0].message)
+            bad = [f for f in findings if f.code == "E303"]
+            self.assertEqual(len(bad), 1)
+            self.assertIn("90%", bad[0].message)
+            self.assertNotIn("W302", codes(findings))  # Inspect logs record model and date
+
+    def test_outcome_by_scorer_name_and_empty_dir(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = make_repo(Path(d), "Nothing to see.\n")
+            write_inspect_log(root / "logs", {"a": (30, 30)})
+            _, tallies = lint(root, inspect_logs="logs", group_by="cls", outcomes=["match"])
+            (counts,) = tallies.values()
+            self.assertEqual(counts["a"], {"score:match": [30, 30]})
+            (root / "empty").mkdir()
+            findings, _ = lint(root, inspect_logs="empty")
+            self.assertIn("E300", codes(findings))
+
+
+class MissingInspectTests(unittest.TestCase):
+    def test_clear_message_when_inspect_is_missing(self):
+        from unittest import mock
+        from evallint.core import InspectNotInstalled, load_inspect_logs
+        with mock.patch.dict(sys.modules, {"inspect_ai.log": None}):
+            with self.assertRaises(InspectNotInstalled) as ctx:
+                load_inspect_logs(Path("."))
+        self.assertIn("evallint[inspect]", str(ctx.exception))
+
+
 class CliTests(unittest.TestCase):
     def test_exit_codes(self):
         with tempfile.TemporaryDirectory() as d:

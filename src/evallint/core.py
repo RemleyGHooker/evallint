@@ -248,6 +248,27 @@ def _has_key(obj: Any, pattern: re.Pattern, depth: int = 0) -> bool:
     return False
 
 
+def _check_records(rel: str, records, meta, group_by, outcomes, min_n, outcome_hint: str = "pass --outcome"):
+    findings: list[Finding] = []
+    probe = {"meta": meta, "first": records[0]}
+    if not _has_key(probe, _MODEL_KEY):
+        findings.append(Finding("W302", "warning", rel, 0, "no model identifier recorded. Log the exact model ID for every run."))
+    if not _has_key(probe, _DATE_KEY):
+        findings.append(Finding("W302", "warning", rel, 0, "no run date recorded. Hosted models change; log when each run happened."))
+    counts = tally(records, group_by, outcomes)
+    if not any(counts[g] for g in counts):
+        findings.append(Finding("E300", "error", rel, 0, f"no boolean outcome columns found; {outcome_hint}"))
+        return findings, counts
+    for group in sorted(counts):
+        if group == "all" and group_by:
+            continue
+        n = max((kn[1] for kn in counts[group].values()), default=0)
+        if 0 < n < min_n:
+            lo, hi = wilson_interval(0, n)
+            findings.append(Finding("W301", "warning", rel, 0, f"group `{group}` has n = {n}. Even 0/{n} has a 95% interval reaching {hi:.2f}; treat its rates as signals, not estimates."))
+    return findings, counts
+
+
 def check_results(root: Path, results: list[Path], group_by: str | None, outcomes: list[str] | None, min_n: int):
     """W301 small groups. W302 missing model ID or date. Also returns the tallies."""
     findings: list[Finding] = []
@@ -262,23 +283,108 @@ def check_results(root: Path, results: list[Path], group_by: str | None, outcome
         if not records:
             findings.append(Finding("E300", "error", rel, 0, "no sample records found (expected a list, or a dict with a `samples` list)"))
             continue
-        probe = {"meta": meta, "first": records[0]}
-        if not _has_key(probe, _MODEL_KEY):
-            findings.append(Finding("W302", "warning", rel, 0, "no model identifier recorded. Log the exact model ID for every run."))
-        if not _has_key(probe, _DATE_KEY):
-            findings.append(Finding("W302", "warning", rel, 0, "no run date recorded. Hosted models change; log when each run happened."))
-        counts = tally(records, group_by, outcomes)
+        res, counts = _check_records(rel, records, meta, group_by, outcomes, min_n)
+        findings += res
         tallies[rel] = counts
-        if not any(counts[g] for g in counts):
-            findings.append(Finding("E300", "error", rel, 0, "no boolean outcome columns found; pass --outcome"))
-            continue
-        for group in sorted(counts):
-            if group == "all" and group_by:
+    return findings, tallies
+
+
+# -------------------------------------------------------------- Inspect logs
+
+class InspectNotInstalled(RuntimeError):
+    pass
+
+
+def _score_bool(value: Any, to_float) -> bool | None:
+    """True/False for a clean pass or fail; None for partial credit or non-scalar scores."""
+    if isinstance(value, (dict, list)) or value is None:
+        return None
+    try:
+        f = to_float(value)
+    except Exception:
+        return None
+    if f == 1.0:
+        return True
+    if f == 0.0:
+        return False
+    return None
+
+
+def load_inspect_logs(log_dir: Path) -> dict[str, tuple[list[dict[str, Any]], dict[str, Any], dict[str, int]]]:
+    """Read every Inspect log under log_dir.
+
+    Returns {log file name: (records, meta, skipped)}. One record per scored
+    sample: scalar sample-metadata fields, plus `task`, `model`, `epoch`, and
+    one true/false field per scorer. `skipped` counts samples left out, by reason.
+    """
+    try:
+        from inspect_ai.log import list_eval_logs, read_eval_log
+        from inspect_ai.scorer import value_to_float
+    except ImportError as e:
+        raise InspectNotInstalled(
+            "--inspect-logs needs the inspect-ai package. Install it with: pip install 'evallint[inspect]'"
+        ) from e
+    to_float = value_to_float()
+    out: dict[str, tuple[list[dict[str, Any]], dict[str, Any], dict[str, int]]] = {}
+    for info in sorted(list_eval_logs(str(log_dir)), key=lambda i: i.name):
+        log = read_eval_log(info)
+        name = Path(str(info.name)).name
+        meta = {"task": log.eval.task, "model": log.eval.model, "created": log.eval.created, "status": log.status}
+        skipped: dict[str, int] = defaultdict(int)
+        records: list[dict[str, Any]] = []
+        for sample in log.samples or []:
+            if getattr(sample, "error", None) is not None:
+                skipped["errored"] += 1
                 continue
-            n = max((kn[1] for kn in counts[group].values()), default=0)
-            if 0 < n < min_n:
-                lo, hi = wilson_interval(0, n)
-                findings.append(Finding("W301", "warning", rel, 0, f"group `{group}` has n = {n}. Even 0/{n} has a 95% interval reaching {hi:.2f}; treat its rates as signals, not estimates."))
+            rec: dict[str, Any] = {
+                k: v for k, v in (sample.metadata or {}).items() if isinstance(v, (str, int, float, bool))
+            }
+            rec.update(task=log.eval.task, model=log.eval.model, epoch=sample.epoch)
+            scored = False
+            for scorer, score in (sample.scores or {}).items():
+                b = _score_bool(score.value, to_float)
+                if b is None:
+                    skipped[f"non-binary score from {scorer}"] += 1
+                    continue
+                rec[f"score:{scorer}"] = b
+                scored = True
+            if scored:
+                records.append(rec)
+            elif not sample.scores:
+                skipped["unscored"] += 1
+        out[name] = (records, meta, dict(skipped))
+    return out
+
+
+def check_inspect_logs(root: Path, log_dir: Path, group_by: str | None, outcomes: list[str] | None, min_n: int):
+    """The results checks, fed from Inspect logs. I304 reports samples left out of the counts."""
+    findings: list[Finding] = []
+    tallies: dict = {}
+    rel_dir = str(log_dir.relative_to(root)) if log_dir.is_relative_to(root) else str(log_dir)
+    try:
+        logs = load_inspect_logs(log_dir)
+    except InspectNotInstalled:
+        raise
+    except Exception as e:  # a corrupt or truncated log should be a finding, not a traceback
+        return [Finding("E300", "error", rel_dir, 0, f"could not read Inspect logs: {e}")], tallies
+    if not logs:
+        return [Finding("E300", "error", rel_dir, 0, "no Inspect logs found in this directory")], tallies
+    for name, (records, meta, skipped) in logs.items():
+        rel = f"{rel_dir}/{name}"
+        if meta.get("status") != "success":
+            findings.append(Finding("W305", "warning", rel, 0, f"log status is `{meta.get('status')}`, not `success`. Rates from an unfinished run cover only the samples that completed."))
+        for reason, count in sorted(skipped.items()):
+            findings.append(Finding("I304", "info", rel, 0, f"{count} sample(s) left out of the counts: {reason}"))
+        if not records:
+            findings.append(Finding("E300", "error", rel, 0, "no samples with a pass/fail score"))
+            continue
+        if outcomes:
+            outs = [o if o.startswith("score:") else f"score:{o}" for o in outcomes]
+        else:  # scorers only: a true/false metadata field is a label, not an outcome
+            outs = sorted({k for r in records for k in r if k.startswith("score:")})
+        res, counts = _check_records(rel, records, meta, group_by, outs, min_n, "pass --outcome with a scorer name")
+        findings += res
+        tallies[rel] = counts
     return findings, tallies
 
 
@@ -376,7 +482,8 @@ def _apply_suppressions(root: Path, findings: list[Finding]) -> list[Finding]:
     kept = []
     for f in findings:
         if f.file not in cache:
-            cache[f.file] = _suppressions(root / f.file)
+            is_doc = f.file.lower().endswith((".md", ".tex"))
+            cache[f.file] = _suppressions(root / f.file) if is_doc else (set(), {})
         file_codes, by_line = cache[f.file]
         if file_codes is None or f.code in file_codes:
             continue
@@ -395,6 +502,7 @@ def lint(
     outcomes: list[str] | None = None,
     min_n: int = 30,
     ignore: Iterable[str] = (),
+    inspect_logs: str | Path | None = None,
 ) -> tuple[list[Finding], dict]:
     root = Path(root).resolve()
     docs = find_docs(root)
@@ -403,7 +511,14 @@ def lint(
     if results:
         paths = [(root / r) if not Path(r).is_absolute() else Path(r) for r in results]
         res_findings, tallies = check_results(root, paths, group_by, outcomes, min_n)
-        findings += res_findings + check_table_numbers(root, docs, tallies)
+        findings += res_findings
+    if inspect_logs:
+        log_dir = (root / inspect_logs) if not Path(inspect_logs).is_absolute() else Path(inspect_logs)
+        log_findings, log_tallies = check_inspect_logs(root, log_dir, group_by, outcomes, min_n)
+        findings += log_findings
+        tallies.update(log_tallies)
+    if tallies:
+        findings += check_table_numbers(root, docs, tallies)
     findings = _apply_suppressions(root, findings)
     skip = set(ignore)
     findings = [f for f in findings if f.code not in skip]

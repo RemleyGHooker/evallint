@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from .core import lint, wilson_interval
+from .core import InspectNotInstalled, lint, wilson_interval
 
 
 def _tally_table(tallies) -> str:
@@ -26,7 +26,8 @@ def main() -> int:
     )
     ap.add_argument("root", nargs="?", default=".", type=Path, help="Repository root (default: current directory).")
     ap.add_argument("--results", nargs="+", default=[], help="Results files: JSON, JSONL, or CSV with one record per sample.")
-    ap.add_argument("--group-by", help="Record field that names the category or class.")
+    ap.add_argument("--inspect-logs", metavar="DIR", help="Directory of Inspect logs (.eval or .json). Needs: pip install 'evallint[inspect]'.")
+    ap.add_argument("--group-by", help="Record field that names the category or class. For Inspect logs: a sample metadata key, `task`, or `model`.")
     ap.add_argument("--outcome", nargs="+", help="Boolean outcome fields. Defaults to every boolean field.")
     ap.add_argument("--min-n", type=int, default=30, help="Warn when a group has fewer samples (default 30).")
     ap.add_argument("--ignore", nargs="+", default=[], metavar="CODE", help="Finding codes to skip, e.g. I203.")
@@ -34,7 +35,10 @@ def main() -> int:
     ap.add_argument("--strict", action="store_true", help="Exit non-zero on warnings as well as errors.")
     args = ap.parse_args()
 
-    findings, tallies = lint(args.root, args.results, args.group_by, args.outcome, args.min_n, args.ignore)
+    try:
+        findings, tallies = lint(args.root, args.results, args.group_by, args.outcome, args.min_n, args.ignore, args.inspect_logs)
+    except InspectNotInstalled as e:
+        ap.exit(2, f"evallint: {e}\n")
     n_err = sum(f.severity == "error" for f in findings)
     n_warn = sum(f.severity == "warning" for f in findings)
 
