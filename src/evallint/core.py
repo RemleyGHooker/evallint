@@ -180,6 +180,55 @@ def check_reporting(root: Path, docs: list[Path]) -> list[Finding]:
     return findings
 
 
+# ------------------------------------------------------ LaTeX cross-references
+
+_TEX_COMMENT = re.compile(r"(?<!\\)%.*$")
+_TEX_LABEL = re.compile(r"\\label\{([^}]+)\}")
+_TEX_OPT_LABEL = re.compile(r"\[[^\]]*?\blabel\s*=\s*\{?([^,\]}]+)\}?[^\]]*\]")   # lstlisting [label=...]
+_TEX_REF = re.compile(r"\\(?:auto|c|C|eq|page|name|v|labelc|sub)?ref\*?\{([^}]+)\}")
+_TEX_HYPERREF = re.compile(r"\\hyperref\[([^\]]+)\]")
+_TEX_FLOAT = re.compile(r"\\(begin|end)\{(figure|table|subfigure|subtable|wrapfigure|sidewaystable|longtable)\*?\}")
+
+
+def check_tex_refs(root: Path, docs: list[Path]) -> list[Finding]:
+    """E103: a \ref points at a label defined nowhere. I104: a figure or table is never referenced."""
+    labels: dict[str, tuple[str, int, bool]] = {}
+    refs: list[tuple[str, str, int]] = []
+    for doc in docs:
+        if doc.suffix.lower() != ".tex":
+            continue
+        rel = str(doc.relative_to(root))
+        depth = 0
+        for i, raw in enumerate(doc.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            line = _TEX_COMMENT.sub("", raw)
+            # walk the line left to right so a label knows whether it sits inside a float
+            events = [(m.start(), "float", m) for m in _TEX_FLOAT.finditer(line)]
+            events += [(m.start(), "label", m) for pat in (_TEX_LABEL, _TEX_OPT_LABEL) for m in pat.finditer(line)]
+            for _, kind, m in sorted(events, key=lambda e: e[0]):
+                if kind == "float":
+                    depth = depth + 1 if m.group(1) == "begin" else max(0, depth - 1)
+                else:
+                    name = m.group(1).strip()
+                    in_float = depth > 0 or name.startswith(("fig:", "tab:", "tbl:"))
+                    labels.setdefault(name, (rel, i, in_float))
+            for pat in (_TEX_REF, _TEX_HYPERREF):
+                for m in pat.finditer(line):
+                    for name in m.group(1).split(","):
+                        if name.strip():
+                            refs.append((name.strip(), rel, i))
+    findings: list[Finding] = []
+    seen: set[tuple[str, str]] = set()
+    for name, rel, i in refs:
+        if name not in labels and (rel, name) not in seen:
+            seen.add((rel, name))
+            findings.append(Finding("E103", "error", rel, i, f"\\ref to `{name}`, but no \\label{{{name}}} exists in any .tex file. It will print as ??."))
+    used = {name for name, _, _ in refs}
+    for name, (rel, i, in_float) in labels.items():
+        if in_float and name not in used:
+            findings.append(Finding("I104", "info", rel, i, f"figure or table `{name}` is never referenced in the text"))
+    return findings
+
+
 # ------------------------------------------------------------------ results
 
 def load_records(path: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
@@ -506,7 +555,7 @@ def lint(
 ) -> tuple[list[Finding], dict]:
     root = Path(root).resolve()
     docs = find_docs(root)
-    findings = check_references(root, docs) + check_reporting(root, docs)
+    findings = check_references(root, docs) + check_tex_refs(root, docs) + check_reporting(root, docs)
     tallies: dict = {}
     if results:
         paths = [(root / r) if not Path(r).is_absolute() else Path(r) for r in results]

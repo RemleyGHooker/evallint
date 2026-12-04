@@ -53,6 +53,7 @@ Each scorer becomes an outcome (`score:match`). `--group-by` takes a sample meta
 |---|---|---|
 | E101 | error | The writeup cites a file (data, figure, manifest) that is not in the repository. |
 | E102 | error | The cited file exists on your machine but is not committed to git. |
+| E103 | error | A LaTeX `\ref` (or `\autoref`, `\cref`, `\eqref`) points at a label defined in no `.tex` file, so it prints as `??`. |
 | E303 | error | A number in a results table cannot be reproduced as k/n from the results files. |
 | E300 | error | A results file could not be read or has no outcome fields. |
 | W201 | warning | Rates reported with no count or sample size nearby. |
@@ -61,6 +62,7 @@ Each scorer becomes an outcome (`score:match`). `--group-by` takes a sample meta
 | W302 | warning | The results file records no model ID or no run date. |
 | W305 | warning | An Inspect log's status is not `success`, so its rates cover only part of the run. |
 | I203 | info | Promotional wording. |
+| I104 | info | A LaTeX figure or table has a label that the text never references. |
 | I304 | info | Samples in an Inspect log left out of the counts (errored, unscored, or not pass/fail). |
 
 With `--results` or `--inspect-logs`, it also prints every count with its rate and 95% Wilson interval, ready to paste.

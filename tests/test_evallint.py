@@ -71,6 +71,36 @@ class ReferenceTests(unittest.TestCase):
             self.assertIn("figs/a.png", found[0].message)
 
 
+class TexRefTests(unittest.TestCase):
+    TEX = r"""
+\begin{table}\caption{A}\label{tab:used}\end{table}
+\begin{figure}\caption{B}\label{orphan}\end{figure}
+\begin{lstlisting}[caption={Prompt, with {braces}},label={lst:prompt}]
+\end{lstlisting}
+\section{Intro}\label{sec:intro}
+See Table~\ref{tab:used}, Listing~\autoref{lst:prompt} and \cref{sec:intro,fig:gone}.
+Again \ref{fig:gone}. % \ref{commented:out}
+Cost rose 5\% \ref{sec:other}.
+"""
+
+    def test_undefined_and_unreferenced(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = make_repo(Path(d), "x\n", {"paper.tex": self.TEX, "appendix.tex": "\\section{More}\\label{sec:other}\n"})
+            findings = lint(root)[0]
+            undefined = [f for f in findings if f.code == "E103"]
+            self.assertEqual(len(undefined), 1)  # fig:gone once, not twice; commented ref ignored
+            self.assertIn("fig:gone", undefined[0].message)
+            self.assertEqual(undefined[0].line, 7)
+            orphans = [f for f in findings if f.code == "I104"]
+            self.assertEqual(len(orphans), 1)  # sections are not expected to be referenced
+            self.assertIn("`orphan`", orphans[0].message)
+
+    def test_no_tex_no_findings(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = make_repo(Path(d), "Markdown mentioning \\ref{nothing}.\n")
+            self.assertFalse({"E103", "I104"} & set(codes(lint(root)[0])))
+
+
 class ReportingTests(unittest.TestCase):
     def test_rates_without_counts(self):
         with tempfile.TemporaryDirectory() as d:
