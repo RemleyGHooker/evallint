@@ -1,0 +1,24 @@
+# Changelog
+
+## 0.6.1 (2026-12-05)
+- The checks table in the README is sorted by severity and code.
+- New self-check tests: the README must document every finding code the tool can emit, and the tool must report nothing on its own repository.
+- Added this changelog.
+
+## 0.6.0 (2026-12-05)
+- E306: a stated sample size beside a results file must match the file's record count or one of its group sizes.
+
+## 0.5.0 (2026-12-04)
+- `--format github` prints findings as GitHub Actions annotations.
+
+## 0.4.0 (2026-12-04)
+- E103 and I104: LaTeX cross-references that point nowhere, and figures or tables the text never references.
+
+## 0.3.0 (2026-12-03)
+- `--inspect-logs` reads Inspect logs directly. W305 and I304 report unfinished runs and samples left out.
+
+## 0.2.0 (2026-12-03)
+- Inline ignore comments for markdown and LaTeX.
+
+## 0.1.0 (2026-12-02)
+- First version: missing and uncommitted files, rates without counts, comparisons without intervals, small groups, missing model and date, table numbers the results cannot reproduce.

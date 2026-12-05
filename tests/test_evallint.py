@@ -279,6 +279,25 @@ class MissingInspectTests(unittest.TestCase):
         self.assertIn("evallint[inspect]", str(ctx.exception))
 
 
+class SelfCheckTests(unittest.TestCase):
+    """The tool should pass its own checks, and its README should describe every check it has."""
+
+    REPO = Path(__file__).resolve().parent.parent
+
+    def test_readme_documents_every_code_in_order(self):
+        import re
+        source = (self.REPO / "src" / "evallint" / "core.py").read_text(encoding="utf-8")
+        in_code = set(re.findall(r'Finding\(\s*"([EWI]\d{3})"', source))
+        table = re.findall(r"^\| ([EWI]\d{3}) \|", (self.REPO / "README.md").read_text(encoding="utf-8"), flags=re.M)
+        self.assertEqual(set(table), in_code)
+        self.assertEqual(len(table), len(set(table)))
+        self.assertEqual(table, sorted(table, key=lambda c: ("EWI".index(c[0]), c[1:])))
+
+    def test_own_repository_is_clean(self):
+        findings, _ = lint(self.REPO)
+        self.assertEqual([f.format() for f in findings], [])
+
+
 class CliTests(unittest.TestCase):
     def test_exit_codes(self):
         with tempfile.TemporaryDirectory() as d:
