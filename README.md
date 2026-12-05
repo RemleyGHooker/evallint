@@ -78,6 +78,27 @@ Leave the code off to silence everything on that line. `<!-- evallint: ignore-fi
 
 Options: `--ignore CODE ...` to skip checks, `--strict` to fail on warnings, `--format json` for machines. Exit status is 1 when there are errors, so it can run in CI.
 
+## In GitHub Actions
+
+`--format github` prints each finding as an annotation, so it appears on the pull request next to the line it is about:
+
+```yaml
+name: evallint
+on: [pull_request]
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install git+https://github.com/RemleyGHooker/evallint
+      - run: evallint . --format github
+```
+
+The job fails when there are errors. Add `--strict` to fail on warnings too.
+
 ## Limits
 
 - The text checks are heuristics on prose. They will miss things and sometimes flag a sentence that is fine. Use `--ignore` freely.

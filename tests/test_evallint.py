@@ -269,6 +269,25 @@ class CliTests(unittest.TestCase):
             payload = json.loads(run("--format", "json").stdout)
             self.assertEqual(payload["findings"][0]["code"], "E101")
 
+    def test_github_annotations(self):
+        from evallint import Finding
+        from evallint.cli import github_annotation
+
+        self.assertEqual(
+            github_annotation(Finding("W201", "warning", "docs/a,b.md", 7, "rate 50% here:\nwrite k/n")),
+            "::warning file=docs/a%2Cb.md,line=7,title=evallint W201::rate 50%25 here:%0Awrite k/n",
+        )
+        self.assertEqual(
+            github_annotation(Finding("I304", "info", "logs/x.eval", 0, "2 left out")),
+            "::notice file=logs/x.eval,title=evallint I304::2 left out",
+        )
+        with tempfile.TemporaryDirectory() as d:
+            root = make_repo(Path(d), "See `runs/none.json`.\n")
+            r = subprocess.run([sys.executable, "-m", "evallint.cli", str(root), "--format", "github"],
+                               capture_output=True, text=True)
+            self.assertEqual(r.returncode, 1)
+            self.assertTrue(r.stdout.startswith("::error file=README.md,line=1,title=evallint E101::references `runs/none.json`"))
+
 
 if __name__ == "__main__":
     unittest.main()

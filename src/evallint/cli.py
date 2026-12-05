@@ -19,6 +19,25 @@ def _tally_table(tallies) -> str:
     return "\n".join(out)
 
 
+_GH_LEVEL = {"error": "error", "warning": "warning", "info": "notice"}
+
+
+def _gh_escape(text: str, prop: bool = False) -> str:
+    text = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    if prop:
+        text = text.replace(":", "%3A").replace(",", "%2C")
+    return text
+
+
+def github_annotation(f) -> str:
+    """One GitHub Actions workflow command, so the finding shows on the pull request's changed lines."""
+    props = [f"file={_gh_escape(f.file, True)}"]
+    if f.line:
+        props.append(f"line={f.line}")
+    props.append(f"title={_gh_escape('evallint ' + f.code, True)}")
+    return f"::{_GH_LEVEL[f.severity]} {','.join(props)}::{_gh_escape(f.message)}"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(
         prog="evallint",
@@ -31,7 +50,8 @@ def main() -> int:
     ap.add_argument("--outcome", nargs="+", help="Boolean outcome fields. Defaults to every boolean field.")
     ap.add_argument("--min-n", type=int, default=30, help="Warn when a group has fewer samples (default 30).")
     ap.add_argument("--ignore", nargs="+", default=[], metavar="CODE", help="Finding codes to skip, e.g. I203.")
-    ap.add_argument("--format", choices=("text", "json"), default="text")
+    ap.add_argument("--format", choices=("text", "json", "github"), default="text",
+                    help="github prints GitHub Actions annotations, one per finding.")
     ap.add_argument("--strict", action="store_true", help="Exit non-zero on warnings as well as errors.")
     args = ap.parse_args()
 
@@ -44,6 +64,10 @@ def main() -> int:
 
     if args.format == "json":
         print(json.dumps({"findings": [f.to_dict() for f in findings], "counts": tallies}, indent=2))
+    elif args.format == "github":
+        for f in findings:
+            print(github_annotation(f))
+        print(f"{n_err} error(s), {n_warn} warning(s), {len(findings) - n_err - n_warn} note(s)")
     else:
         for f in findings:
             print(f.format())
