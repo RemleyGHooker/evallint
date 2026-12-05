@@ -71,6 +71,28 @@ class ReferenceTests(unittest.TestCase):
             self.assertIn("figs/a.png", found[0].message)
 
 
+class StatedNTests(unittest.TestCase):
+    def run_with(self, readme: str):
+        with tempfile.TemporaryDirectory() as d:
+            data = {"model": "m-1", "date": "2026-01-01",
+                    "samples": samples({"buffer_overflow": (6, 6, 0), "sql_injection": (40, 40, 40)})}
+            root = make_repo(Path(d), readme, {"runs/m.json": json.dumps(data), "runs/other.json": json.dumps(data)})
+            return [f for f in lint(root, results=["runs/m.json"], group_by="intended_class")[0] if f.code == "E306"]
+
+    def test_wrong_total_is_flagged(self):
+        found = self.run_with("Results (N=50) are in `runs/m.json`.\n")
+        self.assertEqual(len(found), 1)
+        self.assertIn("50", found[0].message)
+        self.assertIn("46 scored", found[0].message)
+        self.assertEqual(len(self.run_with("We scored 50 samples; see `runs/m.json`.\n")), 1)
+
+    def test_right_total_group_size_and_unrelated_lines_pass(self):
+        self.assertEqual(self.run_with("Results (N = 46) are in `runs/m.json`.\n"), [])
+        self.assertEqual(self.run_with("`runs/m.json` has n=6 for buffer overflows.\n"), [])
+        self.assertEqual(self.run_with("N=50 in the pilot.\n\nFile: `runs/m.json`.\n"), [])
+        self.assertEqual(self.run_with("Compare `runs/m.json` (N=50) with `runs/other.json`.\n"), [])
+
+
 class TexRefTests(unittest.TestCase):
     TEX = r"""
 \begin{table}\caption{A}\label{tab:used}\end{table}

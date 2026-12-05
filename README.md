@@ -60,6 +60,7 @@ Each scorer becomes an outcome (`score:match`). `--group-by` takes a sample meta
 | W202 | warning | Rates compared ("drops", "outperforms") with no interval or test. |
 | W301 | warning | A category has fewer than `--min-n` samples (default 30). |
 | W302 | warning | The results file records no model ID or no run date. |
+| E306 | error | The writeup states a sample size (`N=50`, `50 samples`) on a line that cites a results file, and that file holds a different number of scored records. A per-group size counts as correct. |
 | W305 | warning | An Inspect log's status is not `success`, so its rates cover only part of the run. |
 | I203 | info | Promotional wording. |
 | I104 | info | A LaTeX figure or table has a label that the text never references. |

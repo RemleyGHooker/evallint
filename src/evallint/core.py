@@ -450,6 +450,40 @@ def _possible_rates(tallies) -> set[float]:
     return rates
 
 
+_DATA_FILE = re.compile(r"[\w./-]+\.(?:jsonl|json|csv|eval)\b")
+_STATED_N = re.compile(r"\b[Nn]\s*=\s*(\d{1,7})\b|\b(\d{1,7})\s+(?:samples|examples|items|prompts|cases|records)\b")
+
+
+def _source_sizes(tallies) -> dict[str, int]:
+    """Number of scored records in each results source."""
+    return {
+        rel: max((kn[1] for kn in counts.get("all", {}).values()), default=0)
+        for rel, counts in tallies.items()
+    }
+
+
+def check_stated_n(root: Path, docs: list[Path], tallies) -> list[Finding]:
+    """E306: a writeup states a sample size beside a results file that holds a different number of records."""
+    sizes = {rel: n for rel, n in _source_sizes(tallies).items() if n}
+    if not sizes:
+        return []
+    findings: list[Finding] = []
+    for doc in docs:
+        rel = str(doc.relative_to(root))
+        for i, line in enumerate(doc.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            cited = [src for src in sizes if src in line or Path(src).name in line]
+            if len(cited) != 1 or len(set(_DATA_FILE.findall(line))) > 1:
+                continue  # no results file on this line, or several files, so the number is ambiguous
+            stated = {int(a or b) for a, b in _STATED_N.findall(line)}
+            actual = sizes[cited[0]]
+            # a per-group size ("n = 6 per class") is a true statement about the file too
+            known = {kn[1] for group in tallies[cited[0]].values() for kn in group.values()}
+            if stated and not stated & known:
+                shown = ", ".join(str(n) for n in sorted(stated))
+                findings.append(Finding("E306", "error", rel, i, f"states a sample size of {shown} beside `{cited[0]}`, which holds {actual} scored record(s)"))
+    return findings
+
+
 def check_table_numbers(root: Path, docs: list[Path], tallies) -> list[Finding]:
     """E303: a rate in a results table cannot be reproduced as k/n from the results files."""
     rates = _possible_rates(tallies)
@@ -567,7 +601,7 @@ def lint(
         findings += log_findings
         tallies.update(log_tallies)
     if tallies:
-        findings += check_table_numbers(root, docs, tallies)
+        findings += check_table_numbers(root, docs, tallies) + check_stated_n(root, docs, tallies)
     findings = _apply_suppressions(root, findings)
     skip = set(ignore)
     findings = [f for f in findings if f.code not in skip]
