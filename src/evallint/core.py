@@ -462,6 +462,28 @@ def _source_sizes(tallies) -> dict[str, int]:
     }
 
 
+def samples_needed(tallies, min_n: int) -> dict[str, dict]:
+    """Per results source: each group below min_n, its size, and how many more samples it needs.
+
+    Returns {source: {"groups": {group: {"n": n, "needed": k}}, "total_needed": t}} for
+    sources that have at least one small group. The pooled `all` row is left out when
+    the source is split into groups.
+    """
+    out: dict[str, dict] = {}
+    for rel, counts in tallies.items():
+        grouped = any(g != "all" for g in counts)
+        groups: dict[str, dict] = {}
+        for group in sorted(counts):
+            if group == "all" and grouped:
+                continue
+            n = max((kn[1] for kn in counts[group].values()), default=0)
+            if 0 < n < min_n:
+                groups[group] = {"n": n, "needed": min_n - n}
+        if groups:
+            out[rel] = {"groups": groups, "total_needed": sum(g["needed"] for g in groups.values())}
+    return out
+
+
 def check_stated_n(root: Path, docs: list[Path], tallies) -> list[Finding]:
     """E306: a writeup states a sample size beside a results file that holds a different number of records."""
     sizes = {rel: n for rel, n in _source_sizes(tallies).items() if n}

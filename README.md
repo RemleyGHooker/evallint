@@ -68,6 +68,8 @@ Each scorer becomes an outcome (`score:match`). `--group-by` takes a sample meta
 
 With `--results` or `--inspect-logs`, it also prints every count with its rate and 95% Wilson interval, ready to paste.
 
+Under that table it says what it would take to clear every small-sample warning: for each results source, the groups below `--min-n`, how many samples each has, and how many more it needs. The same numbers are in the JSON output as `samples_needed`.
+
 To silence one finding where it occurs, put a comment on that line or the line above:
 
 ```

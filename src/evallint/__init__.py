@@ -1,6 +1,6 @@
 """evallint: a linter for eval writeups and results."""
 
-from .core import Finding, lint, wilson_interval
+from .core import Finding, lint, samples_needed, wilson_interval
 
-__all__ = ["Finding", "lint", "wilson_interval"]
-__version__ = "0.6.1"
+__all__ = ["Finding", "lint", "samples_needed", "wilson_interval"]
+__version__ = "0.7.0"

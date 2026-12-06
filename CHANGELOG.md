@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.0 (2026-12-06)
+- After the counts table, a footer lists each group below `--min-n` and how many more samples it needs. Also in JSON output as `samples_needed`.
+
 ## 0.6.1 (2026-12-05)
 - The checks table in the README is sorted by severity and code.
 - New self-check tests: the README must document every finding code the tool can emit, and the tool must report nothing on its own repository.

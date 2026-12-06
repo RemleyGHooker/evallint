@@ -71,6 +71,32 @@ class ReferenceTests(unittest.TestCase):
             self.assertIn("figs/a.png", found[0].message)
 
 
+class SamplesNeededTests(unittest.TestCase):
+    def test_counts_per_group_and_cli_output(self):
+        from evallint import samples_needed
+
+        with tempfile.TemporaryDirectory() as d:
+            data = {"model": "m-1", "date": "2026-01-01",
+                    "samples": samples({"buffer_overflow": (6, 6, 0), "race": (29, 29, 29), "sql_injection": (40, 40, 40)})}
+            root = make_repo(Path(d), "x\n", {"runs/m.json": json.dumps(data)})
+            _, tallies = lint(root, results=["runs/m.json"], group_by="intended_class")
+            needed = samples_needed(tallies, 30)
+            self.assertEqual(needed, {"runs/m.json": {
+                "groups": {"buffer_overflow": {"n": 6, "needed": 24}, "race": {"n": 29, "needed": 1}},
+                "total_needed": 25}})
+            self.assertEqual(samples_needed(tallies, 5), {})
+            _, pooled = lint(root, results=["runs/m.json"])  # no grouping: the pooled row is the group
+            self.assertEqual(samples_needed(pooled, 100)["runs/m.json"]["groups"], {"all": {"n": 75, "needed": 25}})
+            base = [sys.executable, "-m", "evallint.cli", str(root), "--results", "runs/m.json", "--group-by", "intended_class"]
+            text = subprocess.run(base, capture_output=True, text=True).stdout
+            self.assertIn("To reach n = 30 in every group of runs/m.json: 25 more sample(s)", text)
+            self.assertIn("  buffer_overflow: has 6, needs 24 more", text)
+            payload = json.loads(subprocess.run(base + ["--format", "json"], capture_output=True, text=True).stdout)
+            self.assertEqual(payload["samples_needed"]["runs/m.json"]["total_needed"], 25)
+            gh = subprocess.run(base + ["--format", "github"], capture_output=True, text=True).stdout
+            self.assertNotIn("To reach", gh)
+
+
 class StatedNTests(unittest.TestCase):
     def run_with(self, readme: str):
         with tempfile.TemporaryDirectory() as d:

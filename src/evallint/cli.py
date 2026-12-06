@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from .core import InspectNotInstalled, lint, wilson_interval
+from .core import InspectNotInstalled, lint, samples_needed, wilson_interval
 
 
 def _tally_table(tallies) -> str:
@@ -17,6 +17,16 @@ def _tally_table(tallies) -> str:
                     lo, hi = wilson_interval(k, n)
                     out.append(f"  {group:<24} {outcome:<32} {k}/{n}  {k / n:.2f}  [{lo:.2f}, {hi:.2f}]")
     return "\n".join(out)
+
+
+def _needed_footer(needed: dict, min_n: int) -> str:
+    """What it would take to clear every small-sample warning."""
+    lines: list[str] = []
+    for source, info in needed.items():
+        lines.append(f"\nTo reach n = {min_n} in every group of {source}: {info['total_needed']} more sample(s)")
+        for group, g in info["groups"].items():
+            lines.append(f"  {group}: has {g['n']}, needs {g['needed']} more")
+    return "\n".join(lines)
 
 
 _GH_LEVEL = {"error": "error", "warning": "warning", "info": "notice"}
@@ -63,7 +73,8 @@ def main() -> int:
     n_warn = sum(f.severity == "warning" for f in findings)
 
     if args.format == "json":
-        print(json.dumps({"findings": [f.to_dict() for f in findings], "counts": tallies}, indent=2))
+        print(json.dumps({"findings": [f.to_dict() for f in findings], "counts": tallies,
+                          "samples_needed": samples_needed(tallies, args.min_n)}, indent=2))
     elif args.format == "github":
         for f in findings:
             print(github_annotation(f))
@@ -73,6 +84,9 @@ def main() -> int:
             print(f.format())
         if tallies:
             print(_tally_table(tallies))
+            needed = samples_needed(tallies, args.min_n)
+            if needed:
+                print(_needed_footer(needed, args.min_n))
         print(f"\n{n_err} error(s), {n_warn} warning(s), {len(findings) - n_err - n_warn} note(s)")
     return 1 if n_err or (args.strict and n_warn) else 0
 
