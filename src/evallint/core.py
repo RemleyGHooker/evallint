@@ -158,6 +158,11 @@ def _paragraphs(text: str) -> Iterable[tuple[int, list[str]]]:
         yield start, buf
 
 
+# A conventional significance threshold in a sentence about p-values is not a measured rate.
+_PVALUE_CONTEXT = re.compile(r"p-?values?\b|\bsignifican|\balpha\b|α", re.I)
+_THRESHOLDS = {"0.05", "0.01", "0.001", "0.10"}
+
+
 def check_reporting(root: Path, docs: list[Path]) -> list[Finding]:
     """W201 rates without counts. W202 comparisons without uncertainty. I203 hype words."""
     findings: list[Finding] = []
@@ -169,7 +174,10 @@ def check_reporting(root: Path, docs: list[Path]) -> list[Finding]:
             para = " ".join(lines)
             rates = _PERCENT.findall(para)
             if _RATE_WORD.search(para):
-                rates += _DECIMAL_RATE.findall(para)
+                decimals = _DECIMAL_RATE.findall(para)
+                if _PVALUE_CONTEXT.search(para):
+                    decimals = [d for d in decimals if d not in _THRESHOLDS]
+                rates += decimals
             if rates:
                 if not _COUNT_HINT.search(para):
                     hint = "" if doc_has_counts else " (no sample sizes found anywhere in this file)"

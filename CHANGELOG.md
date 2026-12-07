@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.2 (2026-12-06)
+- Fixed a false positive: a conventional significance threshold (0.05, 0.01, 0.001, 0.10) in a paragraph about p-values is no longer counted as a rate. A measured rate in the same paragraph still is. Found by running the tool on chekhov-subtext's README.
+
 ## 0.7.1 (2026-12-06)
 - Fixed a false positive: a number in a setting label such as `head@0.75` or `keep=0.25` is no longer counted as a rate without a count. Found by running the tool on ctxsqueeze's README.
 

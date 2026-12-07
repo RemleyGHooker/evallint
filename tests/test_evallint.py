@@ -107,6 +107,21 @@ class SettingLabelTests(unittest.TestCase):
             self.assertIn("W201", codes(lint(root)[0]))  # a bare rate is still flagged
 
 
+class ThresholdTests(unittest.TestCase):
+    def test_significance_threshold_is_not_a_rate(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = make_repo(Path(d), "A small p-value says the rate differs. The test needs six changes to pass the usual 0.05 line.\n")
+            self.assertNotIn("W201", codes(lint(root)[0]))
+        with tempfile.TemporaryDirectory() as d:  # a real rate beside a p-value is still flagged
+            root = make_repo(Path(d), "The detection rate was 0.42, with a p-value below 0.05.\n")
+            found = [f for f in lint(root)[0] if f.code == "W201"]
+            self.assertEqual(len(found), 1)
+            self.assertIn("1 rate(s)", found[0].message)
+        with tempfile.TemporaryDirectory() as d:  # 0.05 as a rate, with no talk of p-values, is still flagged
+            root = make_repo(Path(d), "The failure rate was 0.05.\n")
+            self.assertIn("W201", codes(lint(root)[0]))
+
+
 class StatedNTests(unittest.TestCase):
     def run_with(self, readme: str):
         with tempfile.TemporaryDirectory() as d:
