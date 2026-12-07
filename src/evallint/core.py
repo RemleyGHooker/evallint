@@ -130,7 +130,8 @@ def check_references(root: Path, docs: list[Path]) -> list[Finding]:
 
 
 _PERCENT = re.compile(r"(?<![\w.])\d{1,3}(?:\.\d+)?\s?\\?%(?!\\?\)?\s*(?:confidence|CI\b|Wilson|interval|credible))", re.I)
-_DECIMAL_RATE = re.compile(r"(?<![\w.\-/])(?:0\.\d{2,3}|1\.00?)(?![\w/])")
+# Not a rate when it is part of a version, a path, or a setting label such as `head@0.75` or `keep=0.25`.
+_DECIMAL_RATE = re.compile(r"(?<![\w.\-/@=])(?:0\.\d{2,3}|1\.00?)(?![\w/])")
 _COUNT_HINT = re.compile(r"\b\d+\s?/\s?\d+\b|\b\d+\s+(?:of|out of)\s+\d+\b|\b[nN]\s*(?:=|\\geq|>=|≥|>)\s*\d+|\(\s*[nN]\s*=", re.I)
 _UNCERTAINTY = re.compile(r"confidence|interval|\bCI\b|±|\\pm|std|standard error|p\s*[<=]|significan|bootstrap|wilson", re.I)
 _COMPARE = re.compile(r"outperform|exceed|better than|worse than|higher than|lower than|beats|improv|recover|drops?\b|collapse", re.I)

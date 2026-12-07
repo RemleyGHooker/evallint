@@ -97,6 +97,16 @@ class SamplesNeededTests(unittest.TestCase):
             self.assertNotIn("To reach", gh)
 
 
+class SettingLabelTests(unittest.TestCase):
+    def test_setting_labels_are_not_rates(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = make_repo(Path(d), "| category | none | head@0.75 | head@0.25 |\n|---|---|---|---|\n\nRun with keep=0.25 for a harder test.\n")
+            self.assertNotIn("W201", codes(lint(root)[0]))
+        with tempfile.TemporaryDirectory() as d:
+            root = make_repo(Path(d), "Detection fell to 0.25 under compression.\n")
+            self.assertIn("W201", codes(lint(root)[0]))  # a bare rate is still flagged
+
+
 class StatedNTests(unittest.TestCase):
     def run_with(self, readme: str):
         with tempfile.TemporaryDirectory() as d:

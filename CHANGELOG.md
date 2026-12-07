@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.1 (2026-12-06)
+- Fixed a false positive: a number in a setting label such as `head@0.75` or `keep=0.25` is no longer counted as a rate without a count. Found by running the tool on ctxsqueeze's README.
+
 ## 0.7.0 (2026-12-06)
 - After the counts table, a footer lists each group below `--min-n` and how many more samples it needs. Also in JSON output as `samples_needed`.
 
