@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0 (2026-12-09)
+- New note I204: a writeup says runs are deterministic, seeded, bit-for-bit or exactly reproducible, and the file never says what pins them (a seed value, temperature 0, a cache, a scripted stand-in). Plain "reproducible" does not trigger it, "deterministic" counts only in a sentence about runs or their outputs, and negated claims are left alone.
+- Measured before shipping: no findings on evallint, ctxsqueeze or chekhov-subtext; one on the vulnscan paper, the sentence that prompted the check.
+
 ## 0.7.2 (2026-12-06)
 - Fixed a false positive: a conventional significance threshold (0.05, 0.01, 0.001, 0.10) in a paragraph about p-values is no longer counted as a rate. A measured rate in the same paragraph still is. Found by running the tool on chekhov-subtext's README.
 

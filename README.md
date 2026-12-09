@@ -64,7 +64,10 @@ Each scorer becomes an outcome (`score:match`). `--group-by` takes a sample meta
 | W305 | warning | An Inspect log's status is not `success`, so its rates cover only part of the run. |
 | I104 | info | A LaTeX figure or table has a label that the text never references. |
 | I203 | info | Promotional wording. |
+| I204 | info | Says runs are deterministic, seeded or exactly reproducible, and the file never says what pins them. |
 | I304 | info | Samples in an Inspect log left out of the counts (errored, unscored, or not pass/fail). |
+
+I204 is deliberately narrow. Plain "reproducible" does not trigger it, since explaining how to rerun something is fine. "Deterministic" counts only in a sentence about runs or their outputs, so a deterministic function or rule is left alone, and so is "not deterministic". Any mention in the file of a seed value, temperature 0, a cache or a scripted stand-in clears it. It exists because a paper I audited said "deterministic run manifests" for a pipeline whose seed option was recorded and never used.
 
 With `--results` or `--inspect-logs`, it also prints every count with its rate and 95% Wilson interval, ready to paste.
 

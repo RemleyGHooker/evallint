@@ -349,6 +349,45 @@ class SelfCheckTests(unittest.TestCase):
         self.assertEqual([f.format() for f in findings], [])
 
 
+class DeterminismTests(unittest.TestCase):
+    def notes(self, text: str, name: str = "README.md") -> list[tuple[str, int]]:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / name).write_text(text, encoding="utf-8")
+            return [(f.code, f.line) for f in lint(root)[0] if f.code == "I204"]
+
+    def test_flags_claims_with_nothing_behind_them(self):
+        self.assertEqual(self.notes("Intro.\n\nAll experiments are run with deterministic run manifests.\n"), [("I204", 3)])
+        self.assertEqual(self.notes("Every run uses a fixed seed.\n"), [("I204", 1)])
+        self.assertEqual(self.notes("Results are exactly reproducible.\n"), [("I204", 1)])
+        self.assertEqual(self.notes("The evaluation is seeded, so the outputs are deterministic.\n"), [("I204", 1)])  # once per paragraph
+        self.assertEqual(self.notes("Outputs are bit-for-bit identical.\n", "paper.tex"), [("I204", 1)])
+
+    def test_leaves_honest_and_unrelated_sentences_alone(self):
+        for text in (
+            "To reproduce the table, run `make results`.\n",                 # how to rerun is fine
+            "The pipeline is reproducible from the committed logs.\n",
+            "Three deterministic compression modes need no extra model calls.\n",  # a function, not a run
+            "The template summary is prefixed with deterministic function-name context.\n",
+            "Runs are not deterministic: the API samples at its default temperature.\n",
+            "Generation is non-deterministic, so each run differs.\n",
+            "```\nresults are deterministic\n```\n",                       # code block
+        ):
+            self.assertEqual(self.notes(text), [], text)
+
+    def test_evidence_anywhere_in_the_file_clears_it(self):
+        claim = "All runs are deterministic.\n\n"
+        for evidence in ("We set temperature to 0 for every call.", "Sampling uses temperature=0.", "Each run uses seed 42.",
+                         "Pass `--seed 7` to repeat a run.", "Responses are cached on disk and replayed.",
+                         "Tests use a scripted stand-in, so no model is called."):
+            self.assertEqual(self.notes(claim + evidence + "\n"), [], evidence)
+        # a temperature that is not zero is not evidence
+        self.assertEqual(self.notes(claim + "We sample at temperature 0.7.\n"), [("I204", 1)])
+
+    def test_inline_ignore_works(self):
+        self.assertEqual(self.notes("All runs are deterministic. <!-- evallint: ignore I204 -->\n"), [])
+
+
 class CliTests(unittest.TestCase):
     def test_exit_codes(self):
         with tempfile.TemporaryDirectory() as d:

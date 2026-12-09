@@ -163,6 +163,51 @@ _PVALUE_CONTEXT = re.compile(r"p-?values?\b|\bsignifican|\balpha\b|α", re.I)
 _THRESHOLDS = {"0.05", "0.01", "0.001", "0.10"}
 
 
+# I204: a claim that runs repeat exactly, with nothing in the file saying what pins them.
+_DET_STRONG = re.compile(r"\bfixed[- ]seeds?\b|\bseeded\b|\bbit[- ]for[- ]bit\b|\b(?:exactly|fully|perfectly)\s+reproducib\w*"
+                         r"|\breproducib\w+\s+(?:sample[- ]for[- ]sample|bit[- ]for[- ]bit|exactly)", re.I)
+_DET_WORD = re.compile(r"(?<![\w-])deterministic(?:ally)?\b", re.I)
+_DET_NEGATED = re.compile(r"\b(?:not|non|never|isn't|aren't|no longer|cannot be|can't be)[\s-]+(?:\w+\s+){0,2}$", re.I)
+# "deterministic" only counts as a claim about runs when the sentence is about runs or their outputs
+_DET_RUN_NOUN = re.compile(r"\bruns?\b|\breruns?\b|manifests?\b|\bresults?\b|\boutputs?\b|\bexperiments?\b|\bevaluations?\b"
+                           r"|\bpipelines?\b|\bgenerations?\b|\bsampling\b|reproduc", re.I)
+# anything that says what makes a run repeat: a seed value or flag, temperature 0, greedy decoding, a cache or replay
+_DET_EVIDENCE = re.compile(r"temperature\W{0,12}(?:(?:of|at|to|is|was|set to|fixed at)\s+)?0(?:\.0+)?(?!\.?\d)|\bseed\W{0,4}\d+|--seed\b|\bseed\s*[=:]"
+                           r"|\bgreedy\b|\bargmax\b|\bcached?\b|\breplay(?:ed|s)?\b|\bmock\w*|\bstand-in\b|\bscripted\b"
+                           r"|\bno model\b|\bpure function", re.I)
+_SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
+
+
+def check_determinism(root: Path, docs: list[Path]) -> list[Finding]:
+    """I204: says runs are deterministic, seeded or exactly reproducible, and the file never says what pins them.
+
+    Plain "reproducible" or "to reproduce" does not trigger: describing how to rerun is fine.
+    "Deterministic" triggers only in a sentence about runs or their outputs, so a deterministic
+    function, rule or mode is left alone. A negated claim ("not deterministic") is left alone.
+    """
+    findings: list[Finding] = []
+    for doc in docs:
+        rel = str(doc.relative_to(root))
+        text = doc.read_text(encoding="utf-8", errors="replace")
+        if _DET_EVIDENCE.search(text):
+            continue
+        for start, lines in _paragraphs(text):
+            para = " ".join(lines)
+            for sentence in _SENTENCE_SPLIT.split(para):
+                hit = _DET_STRONG.search(sentence)
+                if not hit:
+                    word = _DET_WORD.search(sentence)
+                    if word and _DET_RUN_NOUN.search(sentence):
+                        hit = word
+                if not hit or _DET_NEGATED.search(sentence[:hit.start()]):
+                    continue
+                findings.append(Finding("I204", "info", rel, start,
+                                        f"says \"{hit.group(0)}\" but this file never says what pins the runs "
+                                        "(a seed value, temperature 0, a cache). State it, or say runs vary."))
+                break  # one note per paragraph
+    return findings
+
+
 def check_reporting(root: Path, docs: list[Path]) -> list[Finding]:
     """W201 rates without counts. W202 comparisons without uncertainty. I203 hype words."""
     findings: list[Finding] = []
@@ -620,7 +665,8 @@ def lint(
 ) -> tuple[list[Finding], dict]:
     root = Path(root).resolve()
     docs = find_docs(root)
-    findings = check_references(root, docs) + check_tex_refs(root, docs) + check_reporting(root, docs)
+    findings = (check_references(root, docs) + check_tex_refs(root, docs) + check_reporting(root, docs)
+                + check_determinism(root, docs))
     tallies: dict = {}
     if results:
         paths = [(root / r) if not Path(r).is_absolute() else Path(r) for r in results]
