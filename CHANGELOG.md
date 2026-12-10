@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.8.1 (2026-12-10)
+- Fix: a version number such as 0.10.0 in a changelog heading was read as a rate and reported under W201. Found when ctxsqueeze reached that version.
+
 ## 0.8.0 (2026-12-09)
 - New note I204: a writeup says runs are deterministic, seeded, bit-for-bit or exactly reproducible, and the file never says what pins them (a seed value, temperature 0, a cache, a scripted stand-in). Plain "reproducible" does not trigger it, "deterministic" counts only in a sentence about runs or their outputs, and negated claims are left alone.
 - Measured before shipping: no findings on evallint, ctxsqueeze or chekhov-subtext; one on the vulnscan paper, the sentence that prompted the check.

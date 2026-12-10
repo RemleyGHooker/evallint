@@ -349,6 +349,16 @@ class SelfCheckTests(unittest.TestCase):
         self.assertEqual([f.format() for f in findings], [])
 
 
+class VersionNumberTests(unittest.TestCase):
+    def test_a_version_number_is_not_a_rate(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "CHANGELOG.md").write_text("# Changelog\n\n## 0.10.0 (2026-12-10)\n- Something new in 0.10.0 and 1.00.1.\n", encoding="utf-8")
+            self.assertEqual([f.code for f in lint(root)[0]], [])
+            (root / "README.md").write_text("Accuracy fell to 0.10. Then 1.00.\n", encoding="utf-8")  # a rate ending a sentence still counts
+            self.assertEqual([f.code for f in lint(root)[0]], ["W201"])
+
+
 class DeterminismTests(unittest.TestCase):
     def notes(self, text: str, name: str = "README.md") -> list[tuple[str, int]]:
         with tempfile.TemporaryDirectory() as d:
