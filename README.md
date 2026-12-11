@@ -36,7 +36,7 @@ Also check the writeup against the results it reports:
 evallint . --results runs/manifest.json --group-by intended_class
 ```
 
-A results file is JSON, JSONL, or CSV with one record per sample: a field naming the category and one or more true/false outcome fields. JSON may be a plain list or an object with a `samples` list.
+A results file is JSON, JSONL, or CSV with one record per sample: a field naming the category and one or more true/false outcome fields. JSON may be a plain list, or an object holding the list under `samples`, `records`, `results`, `rows` or `data`; W302 looks at the object's other fields, and at the first record, for a field whose name mentions the model and one that mentions a date or time. It checks names, not values.
 
 Or read [Inspect](https://inspect.aisi.org.uk/) logs directly:
 

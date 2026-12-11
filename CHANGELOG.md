@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.2 (2026-12-10)
+- Docs and tests only; no check behaves differently. An audit of the README against the code: the code can emit 15 codes, the README table lists the same 15, and 14 had a test. W305 (an Inspect log whose status is not `success`) had none and now has one, made from a real Inspect run that crashes on its second sample.
+- E300 has six places it can be raised and one was tested. The three results-file cases (unreadable, no records, no true/false fields), a missing file and a usable file now have tests. W202 has a test for each condition it needs.
+- README: a JSON results object may hold its list under `samples`, `records`, `results`, `rows` or `data`, not only `samples`; and W302 checks field names, not values. Both were true of the code and unstated.
+- Every example command in the README was run as written in a scratch copy; output, the ignore comment and exit codes matched.
+
 ## 0.8.1 (2026-12-10)
 - Fix: a version number such as 0.10.0 in a changelog heading was read as a rate and reported under W201. Found when ctxsqueeze reached that version.
 

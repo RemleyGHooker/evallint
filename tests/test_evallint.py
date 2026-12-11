@@ -320,6 +320,79 @@ class InspectLogTests(unittest.TestCase):
             self.assertIn("E300", codes(findings))
 
 
+    def test_unfinished_log_is_flagged_and_finished_log_is_not(self):
+        """W305: a log whose status is not `success`."""
+        from inspect_ai import Task, eval as inspect_eval
+        from inspect_ai.dataset import Sample
+        from inspect_ai.scorer import match
+        from inspect_ai.solver import generate, solver
+
+        @solver
+        def breaks_on_second():
+            async def solve(state, generate_fn):
+                if state.sample_id == 2:
+                    raise RuntimeError("simulated crash")
+                return await generate_fn(state)
+            return solve
+
+        with tempfile.TemporaryDirectory() as d:
+            root = make_repo(Path(d), "Nothing to see.\n")
+            write_inspect_log(root / "good", {"a": (30, 30)})
+            self.assertNotIn("W305", codes(lint(root, inspect_logs="good", group_by="cls")[0]))
+            data = [Sample(input="Say yes.", target="yes", id=i, metadata={"cls": "a"}) for i in (1, 2, 3)]
+            logs = inspect_eval(Task(dataset=data, solver=breaks_on_second(), scorer=match()), model="mockllm/model",
+                                log_dir=str(root / "bad"), display="none", max_connections=1)
+            self.assertNotEqual(logs[0].status, "success")
+            found = [f for f in lint(root, inspect_logs="bad", group_by="cls")[0] if f.code == "W305"]
+            self.assertEqual(len(found), 1)
+            self.assertIn(f"`{logs[0].status}`", found[0].message)
+            self.assertEqual(found[0].severity, "warning")
+
+
+class UnreadableResultsTests(unittest.TestCase):
+    """E300 for results files: each of the three ways a file can be unusable, and a usable file that is left alone."""
+
+    def e300(self, content: str) -> list[str]:
+        with tempfile.TemporaryDirectory() as d:
+            root = make_repo(Path(d), "Nothing to see.\n", {"runs/m.json": content})
+            return [f.message for f in lint(root, results=["runs/m.json"])[0] if f.code == "E300"]
+
+    def test_three_unusable_files_and_one_good_one(self):
+        (msg,) = self.e300("{not json")
+        self.assertIn("could not read results", msg)
+        (msg,) = self.e300('{"note": "no samples here"}')
+        self.assertIn("no sample records found", msg)
+        (msg,) = self.e300('[{"cls": "a", "answer": "four"}]')
+        self.assertIn("no boolean outcome columns found", msg)
+        self.assertEqual(self.e300('[{"cls": "a", "ok": true}]'), [])
+
+    def test_missing_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = make_repo(Path(d), "Nothing to see.\n")
+            found = [f for f in lint(root, results=["runs/absent.json"])[0] if f.code == "E300"]
+            self.assertEqual(len(found), 1)
+
+    def test_every_documented_list_key_is_read(self):
+        for key in ("samples", "records", "results", "rows", "data"):
+            with tempfile.TemporaryDirectory() as d:
+                p = Path(d) / "m.json"
+                p.write_text(json.dumps({key: [{"ok": True}], "model": "m"}), encoding="utf-8")
+                records, meta = load_records(p)
+                self.assertEqual(records, [{"ok": True}], key)
+                self.assertEqual(meta, {"model": "m"}, key)
+
+
+class ComparisonTests(unittest.TestCase):
+    def test_w202_needs_two_rates_a_comparison_word_and_no_uncertainty(self):
+        def w202(text):
+            with tempfile.TemporaryDirectory() as d:
+                return codes(lint(make_repo(Path(d), text))[0]).count("W202")
+        self.assertEqual(w202("Detection drops from 5/6 (83%) to 1/6 (17%).\n"), 1)
+        self.assertEqual(w202("Detection drops from 5/6 (83%) to 1/6 (17%); the 95% Wilson intervals do not overlap.\n"), 0)
+        self.assertEqual(w202("Detection was 5/6 (83%) at full context and 1/6 (17%) summarized.\n"), 0)  # no comparison word
+        self.assertEqual(w202("Detection drops to 1/6 (17%).\n"), 0)  # one rate
+
+
 class MissingInspectTests(unittest.TestCase):
     def test_clear_message_when_inspect_is_missing(self):
         from unittest import mock
