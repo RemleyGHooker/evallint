@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.3 (2026-12-12)
+- Every rule in the README table was triggered with the smallest input that should set it off, through the command line, and the printed message, severity and exit status compared with the README. All 15 codes fire as documented. Three things did not match and are fixed.
+- Fix: the E300 message for a JSON object with no record list said the list must be under `samples`. The code accepts `samples`, `records`, `results`, `rows` or `data`, and the message now names all five.
+- Fix: a results file with no true/false fields printed an empty "Counts from ..." heading under its E300 error. The heading is now printed only when there is something to count.
+- README: the example output showed 4 findings above a total of 21 with nothing marking the gap, and its note count was from an older version. It now has an ellipsis line and the totals the current version prints on that repository (11 errors, 7 warnings, 6 notes). The sentence saying that repository "had every one of these" is gone: it had 6 of the 15 codes (E101, W201, W202, I104, I203, I204).
+- README: an options table (`--outcome` and what happens without `--group-by` were undocumented), the three exit statuses, and the keys of the JSON output. Tests pin the JSON keys and the exit statuses.
+- Install check: `pip install --no-deps --no-build-isolation -e .` from a clean `git archive` copy works offline and puts `evallint` on the path. `pip install git+https://...` cannot be tested until the repository exists.
+
 ## 0.8.2 (2026-12-10)
 - Docs and tests only; no check behaves differently. An audit of the README against the code: the code can emit 15 codes, the README table lists the same 15, and 14 had a test. W305 (an Inspect log whose status is not `success`) had none and now has one, made from a real Inspect run that crashes on its second sample.
 - E300 has six places it can be raised and one was tested. The three results-file cases (unreadable, no records, no true/false fields), a missing file and a usable file now have tests. W202 has a test for each condition it needs.

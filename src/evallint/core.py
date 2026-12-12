@@ -384,7 +384,7 @@ def check_results(root: Path, results: list[Path], group_by: str | None, outcome
             findings.append(Finding("E300", "error", rel, 0, f"could not read results: {e}"))
             continue
         if not records:
-            findings.append(Finding("E300", "error", rel, 0, "no sample records found (expected a list, or a dict with a `samples` list)"))
+            findings.append(Finding("E300", "error", rel, 0, "no sample records found (expected a list, or an object holding one under `samples`, `records`, `results`, `rows` or `data`)"))
             continue
         res, counts = _check_records(rel, records, meta, group_by, outcomes, min_n)
         findings += res

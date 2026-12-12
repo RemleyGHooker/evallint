@@ -10,12 +10,15 @@ from .core import InspectNotInstalled, lint, samples_needed, wilson_interval
 def _tally_table(tallies) -> str:
     out = []
     for path, counts in tallies.items():
-        out.append(f"\nCounts from {path} (k/n, rate, 95% Wilson interval):")
+        rows = []
         for group in sorted(counts, key=lambda g: (g == "all", g)):
             for outcome, (k, n) in sorted(counts[group].items()):
                 if n:
                     lo, hi = wilson_interval(k, n)
-                    out.append(f"  {group:<24} {outcome:<32} {k}/{n}  {k / n:.2f}  [{lo:.2f}, {hi:.2f}]")
+                    rows.append(f"  {group:<24} {outcome:<32} {k}/{n}  {k / n:.2f}  [{lo:.2f}, {hi:.2f}]")
+        if rows:  # a file with nothing to count already has an E300; no empty heading
+            out.append(f"\nCounts from {path} (k/n, rate, 95% Wilson interval):")
+            out += rows
     return "\n".join(out)
 
 
@@ -82,11 +85,12 @@ def main() -> int:
     else:
         for f in findings:
             print(f.format())
-        if tallies:
-            print(_tally_table(tallies))
-            needed = samples_needed(tallies, args.min_n)
-            if needed:
-                print(_needed_footer(needed, args.min_n))
+        table = _tally_table(tallies)
+        if table:
+            print(table)
+        needed = samples_needed(tallies, args.min_n)
+        if needed:
+            print(_needed_footer(needed, args.min_n))
         print(f"\n{n_err} error(s), {n_warn} warning(s), {len(findings) - n_err - n_warn} note(s)")
     return 1 if n_err or (args.strict and n_warn) else 0
 

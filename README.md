@@ -2,7 +2,7 @@
 
 A linter for eval writeups. It catches the reporting mistakes a careful reviewer catches in the first five minutes, before the reviewer does.
 
-It came out of an audit of my own research repo, which had every one of these in it.
+It came out of an audit of my own research repo. The output below is from that repo before any fixes: four lines of the 24 it printed.
 
 ```
 $ evallint .
@@ -10,8 +10,8 @@ README.md:120: error E101: references `runs/aggregate_50_all_llm.json`, which do
 README.md:124: warning W201: reports 15 rate(s) with no count or sample size nearby, e.g. 100%. Write rates as k/n.
 README.md:124: warning W202: compares rates with no interval, test, or other uncertainty statement
 README.md:41: info I203: promotional wording: "exciting". Let the numbers carry it.
-
-11 error(s), 7 warning(s), 3 note(s)
+...
+11 error(s), 7 warning(s), 6 note(s)
 ```
 
 ## Install
@@ -82,7 +82,22 @@ Detection fell from 100% to 17%.
 
 Leave the code off to silence everything on that line. `<!-- evallint: ignore-file I203 -->` applies to the whole file. In LaTeX, use `% evallint: ignore E101`.
 
-Options: `--ignore CODE ...` to skip checks, `--strict` to fail on warnings, `--format json` for machines. Exit status is 1 when there are errors, so it can run in CI.
+Options:
+
+| Option | What it does |
+|---|---|
+| `--results FILE ...` | Results files to check the writeup against. |
+| `--inspect-logs DIR` | A directory of Inspect logs to read as results. |
+| `--group-by FIELD` | The record field that names the category. Without it, every record is one group called `all`. |
+| `--outcome FIELD ...` | Which true/false fields to count. Default: every true/false field. |
+| `--min-n N` | Group size below which W301 fires (default 30). |
+| `--ignore CODE ...` | Skip these checks everywhere. |
+| `--strict` | Fail on warnings as well as errors. |
+| `--format text\|json\|github` | `json` for machines, `github` for pull request annotations. |
+
+Exit status is 0 when there are no errors (notes and warnings alone do not fail), 1 when there are errors or, with `--strict`, warnings, and 2 when `--inspect-logs` is used without inspect-ai installed. So it can run in CI.
+
+`--format json` prints one object with three keys: `findings` (a list, each with `code`, `severity`, `file`, `line` and `message`; `line` is 0 for a finding about a results file), `counts` (per results file, per group, per outcome, `[k, n]`) and `samples_needed`.
 
 ## In GitHub Actions
 
@@ -118,5 +133,7 @@ The job fails when there are errors. Add `--strict` to fail on warnings too.
 pip install -e .
 python -m unittest discover -s tests -v
 ```
+
+The Inspect tests are skipped when inspect-ai is not installed. When it is, they run its built-in fake model, which fetches a tokenizer file from the network the first time.
 
 MIT license.

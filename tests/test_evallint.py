@@ -362,6 +362,8 @@ class UnreadableResultsTests(unittest.TestCase):
         self.assertIn("could not read results", msg)
         (msg,) = self.e300('{"note": "no samples here"}')
         self.assertIn("no sample records found", msg)
+        for key in ("samples", "records", "results", "rows", "data"):  # the message names every key load_records accepts
+            self.assertIn(f"`{key}`", msg)
         (msg,) = self.e300('[{"cls": "a", "answer": "four"}]')
         self.assertIn("no boolean outcome columns found", msg)
         self.assertEqual(self.e300('[{"cls": "a", "ok": true}]'), [])
@@ -501,6 +503,47 @@ class CliTests(unittest.TestCase):
                                capture_output=True, text=True)
             self.assertEqual(r.returncode, 1)
             self.assertTrue(r.stdout.startswith("::error file=README.md,line=1,title=evallint E101::references `runs/none.json`"))
+
+
+
+class ReadmeMatchesToolTests(unittest.TestCase):
+    """0.8.3: things the README says about the output, pinned so they cannot drift."""
+
+    def _run(self, root, *args):
+        return subprocess.run([sys.executable, "-m", "evallint.cli", str(root), *args], capture_output=True, text=True)
+
+    def test_no_empty_counts_heading_for_a_file_with_nothing_to_count(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "nobool.json").write_text(json.dumps([{"cls": "a", "score": 0.5}]))
+            (root / "ok.json").write_text(json.dumps([{"cls": "a", "hit": True}, {"cls": "a", "hit": False}]))
+            r = self._run(root, "--results", "nobool.json")
+            self.assertEqual(r.returncode, 1)
+            self.assertIn("E300", r.stdout)
+            self.assertNotIn("Counts from", r.stdout)
+            r = self._run(root, "--results", "nobool.json", "ok.json")
+            self.assertIn("Counts from ok.json", r.stdout)
+            self.assertNotIn("Counts from nobool.json", r.stdout)
+
+    def test_json_output_has_the_three_documented_keys(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "README.md").write_text("Detection was 83% on the test set.\n")
+            (root / "ok.json").write_text(json.dumps([{"cls": "a", "hit": True}, {"cls": "a", "hit": False}]))
+            r = self._run(root, "--results", "ok.json", "--format", "json")
+            out = json.loads(r.stdout)
+            self.assertEqual(sorted(out), ["counts", "findings", "samples_needed"])
+            self.assertEqual(sorted(out["findings"][0]), ["code", "file", "line", "message", "severity"])
+            self.assertEqual(out["counts"]["ok.json"]["all"]["hit"], [1, 2])
+
+    def test_exit_codes(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "README.md").write_text("Detection was 83% on the test set.\n")
+            self.assertEqual(self._run(root).returncode, 0)             # warnings only
+            self.assertEqual(self._run(root, "--strict").returncode, 1)  # warnings fail under --strict
+            (root / "README.md").write_text("See `runs/none.json`.\n")
+            self.assertEqual(self._run(root).returncode, 1)             # an error
 
 
 if __name__ == "__main__":
