@@ -14,6 +14,34 @@ README.md:41: info I203: promotional wording: "exciting". Let the numbers carry 
 11 error(s), 7 warning(s), 6 note(s)
 ```
 
+## How it works
+
+```mermaid
+flowchart LR
+    W["Writeup<br/>every .md and .tex file<br/>in the repository"] --> C1
+    R["Results (optional)<br/>JSON, JSONL, CSV<br/>or Inspect logs"] --> C2
+    subgraph evallint
+        C1["Writeup checks<br/>rates without counts, comparisons<br/>without intervals, cited files that<br/>are missing, dead LaTeX references,<br/>unbacked determinism claims"]
+        C2["Results checks<br/>groups too small for a rate,<br/>table numbers the data cannot<br/>reproduce, sample sizes that do<br/>not match the file cited"]
+    end
+    C1 --> F["Findings<br/>file, line, code, message"]
+    C2 --> F
+    F --> T["Terminal"]
+    F --> J["JSON"]
+    F --> G["Pull request annotations"]
+    F --> X{"Any errors?"}
+    X -- yes --> E1["exit 1: the build fails"]
+    X -- no --> E0["exit 0"]
+```
+
+## What it changed in the repository it came from
+
+evallint was written while reviewing [vulnscan](https://github.com/RemleyGHooker/vulnscan). Run on that repository before and after the fixes it pointed to:
+
+![evallint findings on vulnscan before and after the December 2026 fixes](docs/img/vulnscan_before_after.png)
+
+The warnings that went away were rates printed without counts and comparisons without intervals. The errors that went away were references to things that did not exist. The six errors that remain are all the same kind: the writeup names pilot result files that have not been committed, which is a true statement about that repository and stays flagged until they are.
+
 ## Install
 
 ```
