@@ -1,5 +1,10 @@
 # Changelog
 
+## Docs and CI, 2026-12-14 (no code change, version stays 0.8.3)
+- README: the Inspect install line said `pip install 'evallint[inspect]'`, which installs the unrelated `evallint` 0.17.0 from PyPI. It now installs from this repository; checked in a fresh virtual environment (evallint 0.8.3 with inspect-ai 0.3.297). A note says why to install from GitHub, and which Python versions are tested.
+- README: a "Fixed recently" table.
+- Tests on GitHub run on Python 3.10, 3.11, 3.12 and 3.13, each reporting separately.
+
 ## 0.8.3 (2026-12-12)
 - Every rule in the README table was triggered with the smallest input that should set it off, through the command line, and the printed message, severity and exit status compared with the README. All 15 codes fire as documented. Three things did not match and are fixed.
 - Fix: the E300 message for a JSON object with no record list said the list must be under `samples`. The code accepts `samples`, `records`, `results`, `rows` or `data`, and the message now names all five.

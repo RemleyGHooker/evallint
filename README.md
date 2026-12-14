@@ -48,7 +48,9 @@ The warnings that went away were rates printed without counts and comparisons wi
 pip install git+https://github.com/RemleyGHooker/evallint
 ```
 
-No dependencies unless you read Inspect logs. Python 3.10+.
+No dependencies unless you read Inspect logs. Python 3.10 or newer; the tests run on GitHub on 3.10, 3.11, 3.12 and 3.13.
+
+Install from GitHub, not from PyPI: an unrelated package already uses the name `evallint` there, so a bare `pip install evallint` gets the wrong tool.
 
 ## Use
 
@@ -69,7 +71,7 @@ A results file is JSON, JSONL, or CSV with one record per sample: a field naming
 Or read [Inspect](https://inspect.aisi.org.uk/) logs directly:
 
 ```
-pip install 'evallint[inspect]'
+pip install 'evallint[inspect] @ git+https://github.com/RemleyGHooker/evallint'
 evallint . --inspect-logs logs --group-by vulnerability_class
 ```
 
@@ -154,6 +156,14 @@ The job fails when there are errors. Add `--strict` to fail on warnings too.
 - E303 only reads markdown and LaTeX table rows. It does not read numbers out of figures.
 - The Inspect reader has only been tested on logs from Inspect's built-in fake model, on inspect-ai 0.3.294.
 - It checks reporting, not science. A repo that passes can still be wrong.
+
+## Fixed recently
+
+| Version | Before | After |
+|---|---|---|
+| 0.8.1 | A version number such as 0.10.0 in a changelog heading was read as a rate and reported under W201 | Version numbers are no longer read as rates |
+| 0.8.3 | An object holding records under `records`, `results`, `rows` or `data` got an error saying the list must be under `samples`; a results file with nothing to count printed an empty "Counts from" heading | The error names all five keys; the empty heading is gone; this README's options, exit statuses and JSON keys were checked against the tool |
+| README, Dec 14 | The Inspect install line, `pip install 'evallint[inspect]'`, installed the unrelated `evallint` 0.17.0 from PyPI | It installs from this repository |
 
 ## Develop
 
