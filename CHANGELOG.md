@@ -1,5 +1,9 @@
 # Changelog
 
+## CI, 2026-12-15 (no code change, version stays 0.8.3)
+- New CI job `readme-example`: installs the pushed commit with `pip install git+https://...`, runs `evallint . --format github` on this repository as in the README's GitHub Actions example, then runs it on a one-file repo that references a missing `runs/missing.json` and checks for exit status 1 and the line `::error file=README.md,line=3,title=evallint E101::`. The output of that second run is printed with its `::` prefix removed, so it does not annotate this repository's runs.
+- README: says what the CI job covers and that annotations on a pull request have not been checked; a row in the "Fixed recently" table.
+
 ## Docs and CI, 2026-12-14 (no code change, version stays 0.8.3)
 - README: the Inspect install line said `pip install 'evallint[inspect]'`, which installs the unrelated `evallint` 0.17.0 from PyPI. It now installs from this repository; checked in a fresh virtual environment (evallint 0.8.3 with inspect-ai 0.3.297). A note says why to install from GitHub, and which Python versions are tested.
 - README: a "Fixed recently" table.

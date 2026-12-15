@@ -150,6 +150,8 @@ jobs:
 
 The job fails when there are errors. Add `--strict` to fail on warnings too.
 
+This repository's own CI runs that example as written on every push (job `readme-example`), installing the pushed commit from GitHub, and checks that a small repo with one missing results file gets one `::error` line and exit status 1. Whether GitHub then draws those lines as comments on a pull request has not been checked here.
+
 ## Limits
 
 - The text checks are heuristics on prose. They will miss things and sometimes flag a sentence that is fine. Use `--ignore` freely.
@@ -163,6 +165,7 @@ The job fails when there are errors. Add `--strict` to fail on warnings too.
 |---|---|---|
 | 0.8.1 | A version number such as 0.10.0 in a changelog heading was read as a rate and reported under W201 | Version numbers are no longer read as rates |
 | 0.8.3 | An object holding records under `records`, `results`, `rows` or `data` got an error saying the list must be under `samples`; a results file with nothing to count printed an empty "Counts from" heading | The error names all five keys; the empty heading is gone; this README's options, exit statuses and JSON keys were checked against the tool |
+| CI, Dec 15 | The `--format github` example above had never been run inside GitHub Actions | CI runs it on every push, plus a check of the annotation line and exit status on a repo with one known error |
 | README, Dec 14 | The Inspect install line, `pip install 'evallint[inspect]'`, installed the unrelated `evallint` 0.17.0 from PyPI | It installs from this repository |
 
 ## Develop

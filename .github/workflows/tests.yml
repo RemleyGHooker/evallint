@@ -14,3 +14,29 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: pip install -e .
       - run: python -m unittest discover -s tests -v
+
+  readme-example:
+    # Runs the "In GitHub Actions" example from the README as written, against
+    # this commit, then checks the annotation output on a repo with one known error.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "git+https://github.com/${{ github.repository }}@${{ github.sha }}"
+      - run: evallint . --format github
+      - name: Annotation output on a repo with one missing results file
+        run: |
+          demo="$RUNNER_TEMP/demo"
+          mkdir -p "$demo"
+          printf '# Demo\n\nResults are in `runs/missing.json`.\n' > "$demo/README.md"
+          git -C "$demo" init -q
+          git -C "$demo" add README.md
+          set +e
+          evallint "$demo" --format github > "$RUNNER_TEMP/out.txt"
+          status=$?
+          set -e
+          cat "$RUNNER_TEMP/out.txt" | sed 's/^::/(annotation) /'
+          test "$status" -eq 1
+          grep -q '^::error file=README.md,line=3,title=evallint E101::' "$RUNNER_TEMP/out.txt"
