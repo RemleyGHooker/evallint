@@ -546,5 +546,17 @@ class ReadmeMatchesToolTests(unittest.TestCase):
             self.assertEqual(self._run(root).returncode, 1)             # an error
 
 
+
+
+
+class VersionFlagTest(unittest.TestCase):
+    def test_version_flag_prints_package_version(self):
+        from evallint import __version__
+        r = subprocess.run([sys.executable, "-m", "evallint.cli", "--version"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0)
+        self.assertTrue(r.stdout.startswith("evallint "))
+        self.assertEqual(r.stdout.split()[1], __version__)
+
+
 if __name__ == "__main__":
     unittest.main()

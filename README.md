@@ -123,6 +123,7 @@ Options:
 | `--min-n N` | Group size below which W301 fires (default 30). |
 | `--ignore CODE ...` | Skip these checks everywhere. |
 | `--strict` | Fail on warnings as well as errors. |
+| `--version` | Print the version and exit, to check which evallint you have (`pip install evallint` gets an unrelated package). |
 | `--format text\|json\|github` | `json` for machines, `github` for pull request annotations. |
 
 Exit status is 0 when there are no errors (notes and warnings alone do not fail), 1 when there are errors or, with `--strict`, warnings, and 2 when `--inspect-logs` is used without inspect-ai installed. So it can run in CI.
@@ -165,6 +166,7 @@ This repository's own CI runs that example as written on every push (job `readme
 |---|---|---|
 | 0.8.1 | A version number such as 0.10.0 in a changelog heading was read as a rate and reported under W201 | Version numbers are no longer read as rates |
 | 0.8.3 | An object holding records under `records`, `results`, `rows` or `data` got an error saying the list must be under `samples`; a results file with nothing to count printed an empty "Counts from" heading | The error names all five keys; the empty heading is gone; this README's options, exit statuses and JSON keys were checked against the tool |
+| 0.8.4 | There was no way to ask which evallint was installed, which matters because `pip install evallint` installs an unrelated package of the same name | `evallint --version` prints this package's version |
 | CI, Dec 15 | The `--format github` example above had never been run inside GitHub Actions | CI runs it on every push, plus a check of the annotation line and exit status on a repo with one known error |
 | README, Dec 14 | The Inspect install line, `pip install 'evallint[inspect]'`, installed the unrelated `evallint` 0.17.0 from PyPI | It installs from this repository |
 

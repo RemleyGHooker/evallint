@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
+from . import __version__
 from .core import InspectNotInstalled, lint, samples_needed, wilson_interval
 
 
@@ -66,6 +67,7 @@ def main() -> int:
     ap.add_argument("--format", choices=("text", "json", "github"), default="text",
                     help="github prints GitHub Actions annotations, one per finding.")
     ap.add_argument("--strict", action="store_true", help="Exit non-zero on warnings as well as errors.")
+    ap.add_argument("--version", action="version", version=f"evallint {__version__}")
     args = ap.parse_args()
 
     try:

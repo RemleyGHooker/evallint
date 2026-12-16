@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.4 (2026-12-16)
+- New `--version` flag. It prints `evallint 0.8.4` and exits 0. Since `pip install evallint` installs an unrelated package of the same name, this is a quick way to check which one you have. It reads the version from the source, not from installed package metadata, because an older install of either package can leave metadata that does not match the code being run. One new test.
+- README: the flag in the options table and a row in the "Fixed recently" table.
+
 ## CI, 2026-12-15 (no code change, version stays 0.8.3)
 - New CI job `readme-example`: installs the pushed commit with `pip install git+https://...`, runs `evallint . --format github` on this repository as in the README's GitHub Actions example, then runs it on a one-file repo that references a results file that does not exist and checks for exit status 1 and the line `::error file=README.md,line=3,title=evallint E101::`. The output of that second run is printed with its `::` prefix removed, so it does not annotate this repository's runs.
 - README: says what the CI job covers and that annotations on a pull request have not been checked; a row in the "Fixed recently" table.
