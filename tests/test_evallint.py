@@ -558,5 +558,20 @@ class VersionFlagTest(unittest.TestCase):
         self.assertEqual(r.stdout.split()[1], __version__)
 
 
+
+class UrlRateTest(unittest.TestCase):
+    def test_percent_encoding_in_urls_is_not_a_rate(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "README.md").write_text(
+                "# T\n\n![py](https://img.shields.io/badge/python-3.10%2B-blue)\n\n"
+                "See [the run](https://example.com/a%20b) and <img src=\"x%2Fy.png\">.\n\n"
+                "Detection was 84% in the pilot.\n", encoding="utf-8")
+            findings, _ = lint(root, [], None, None, 30, [], None)
+            w = [f for f in findings if f.code == "W201"]
+            self.assertEqual(len(w), 1)
+            self.assertIn("84%", w[0].message)
+
+
 if __name__ == "__main__":
     unittest.main()

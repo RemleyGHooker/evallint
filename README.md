@@ -166,6 +166,7 @@ This repository's own CI runs that example as written on every push (job `readme
 |---|---|---|
 | 0.8.1 | A version number such as 0.10.0 in a changelog heading was read as a rate and reported under W201 | Version numbers are no longer read as rates |
 | 0.8.3 | An object holding records under `records`, `results`, `rows` or `data` got an error saying the list must be under `samples`; a results file with nothing to count printed an empty "Counts from" heading | The error names all five keys; the empty heading is gone; this README's options, exit statuses and JSON keys were checked against the tool |
+| 0.8.5 | W201 read percent-encoded characters inside links as rates: a shields.io badge URL with an encoded plus sign was flagged as a rate with no count | Link targets, image sources and bare URLs are skipped before W201 looks for rates; prose percentages are still checked |
 | 0.8.4 | There was no way to ask which evallint was installed, which matters because `pip install evallint` installs an unrelated package of the same name | `evallint --version` prints this package's version |
 | CI, Dec 15 | The `--format github` example above had never been run inside GitHub Actions | CI runs it on every push, plus a check of the annotation line and exit status on a repo with one known error |
 | README, Dec 14 | The Inspect install line, `pip install 'evallint[inspect]'`, installed the unrelated `evallint` 0.17.0 from PyPI | It installs from this repository |

@@ -208,6 +208,9 @@ def check_determinism(root: Path, docs: list[Path]) -> list[Finding]:
     return findings
 
 
+_URL = re.compile(r"\]\([^)\s]*\)|<[a-z]+://[^>\s]*>|\b(?:https?|ftp)://\S+|\b(?:src|srcset|href)=\"[^\"]*\"", re.IGNORECASE)
+
+
 def check_reporting(root: Path, docs: list[Path]) -> list[Finding]:
     """W201 rates without counts. W202 comparisons without uncertainty. I203 hype words."""
     findings: list[Finding] = []
@@ -216,7 +219,8 @@ def check_reporting(root: Path, docs: list[Path]) -> list[Finding]:
         text = doc.read_text(encoding="utf-8", errors="replace")
         doc_has_counts = bool(_COUNT_HINT.search(text))
         for start, lines in _paragraphs(text):
-            para = " ".join(lines)
+            # A URL is not prose: %2B in a badge link is not a 2% rate.
+            para = _URL.sub(" ", " ".join(lines))
             rates = _PERCENT.findall(para)
             if _RATE_WORD.search(para):
                 decimals = _DECIMAL_RATE.findall(para)

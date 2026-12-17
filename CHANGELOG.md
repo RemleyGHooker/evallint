@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.5 (2026-12-16)
+- W201 no longer reads URLs as prose. A badge link whose URL held an encoded plus sign was reported as a rate with no count. Markdown link and image targets, `src`/`srcset`/`href` attributes and bare http(s) URLs are now skipped before W201 and W202 look for rates. Found on vulnscan's README. One new test.
+- README: a row in the "Fixed recently" table.
+
 ## 0.8.4 (2026-12-16)
 - New `--version` flag. It prints `evallint 0.8.4` and exits 0. Since `pip install evallint` installs an unrelated package of the same name, this is a quick way to check which one you have. It reads the version from the source, not from installed package metadata, because an older install of either package can leave metadata that does not match the code being run. One new test.
 - README: the flag in the options table and a row in the "Fixed recently" table.
