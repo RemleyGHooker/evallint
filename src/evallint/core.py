@@ -208,6 +208,8 @@ def check_determinism(root: Path, docs: list[Path]) -> list[Finding]:
     return findings
 
 
+# Inline code is not prose either: `--keeps 0.75 0.5` names values, it does not report rates.
+_INLINE_CODE = re.compile(r"`[^`]+`")
 _URL = re.compile(r"\]\([^)\s]*\)|<[a-z]+://[^>\s]*>|\b(?:https?|ftp)://\S+|\b(?:src|srcset|href)=\"[^\"]*\"", re.IGNORECASE)
 
 
@@ -220,7 +222,7 @@ def check_reporting(root: Path, docs: list[Path]) -> list[Finding]:
         doc_has_counts = bool(_COUNT_HINT.search(text))
         for start, lines in _paragraphs(text):
             # A URL is not prose: %2B in a badge link is not a 2% rate.
-            para = _URL.sub(" ", " ".join(lines))
+            para = _URL.sub(" ", _INLINE_CODE.sub(" ", " ".join(lines)))
             rates = _PERCENT.findall(para)
             if _RATE_WORD.search(para):
                 decimals = _DECIMAL_RATE.findall(para)

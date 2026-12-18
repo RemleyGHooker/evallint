@@ -165,8 +165,22 @@ This repository's own CI runs that example as written on every push (job `readme
 
 ## Fixed recently
 
+How W201 reads a paragraph since 0.8.6. The two skip steps are the 0.8.5 and 0.8.6 fixes:
+
+```mermaid
+flowchart LR
+    P["paragraph<br/>(fenced code blocks skipped)"] --> C["skip inline code<br/>(0.8.6)"]
+    C --> U["skip link targets,<br/>image sources, URLs (0.8.5)"]
+    U --> R{"a percentage, or a decimal<br/>next to a rate word?"}
+    R -->|no| OK["nothing reported"]
+    R -->|yes| N{"a count or sample size<br/>in the same paragraph?"}
+    N -->|yes| OK
+    N -->|no| W["W201 warning"]
+```
+
 | Version | Before | After |
 |---|---|---|
+| 0.8.6 | W201 read numbers inside inline code as rates: a README options row giving a default of `0.75 0.5 0.25 0.1` next to the word rate was flagged | Inline code spans are skipped before W201 and W202 look for rates; the same numbers in plain text still warn (both cases are tested) |
 | 0.8.1 | A version number such as 0.10.0 in a changelog heading was read as a rate and reported under W201 | Version numbers are no longer read as rates |
 | 0.8.3 | An object holding records under `records`, `results`, `rows` or `data` got an error saying the list must be under `samples`; a results file with nothing to count printed an empty "Counts from" heading | The error names all five keys; the empty heading is gone; this README's options, exit statuses and JSON keys were checked against the tool |
 | 0.8.5 | W201 read percent-encoded characters inside links as rates: a shields.io badge URL with an encoded plus sign was flagged as a rate with no count | Link targets, image sources and bare URLs are skipped before W201 looks for rates; prose percentages are still checked |

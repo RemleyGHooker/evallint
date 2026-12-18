@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.6 (2026-12-18)
+- W201 and W202 skip inline code spans, as 0.8.5 skips URLs. Found on ctxsqueeze's README, where an options row with default `0.75 0.5 0.25 0.1` next to the word rate was flagged. Two tests: numbers in code are not rates; the same numbers in plain text still warn.
+- README: a diagram of how W201 reads a paragraph, and a "Fixed recently" row.
+
 ## Docs, 2026-12-17 (no code change, version stays 0.8.5)
 - README checked against `evallint --help` and every code the source reports. The options table gains the `root` argument and notes that `--inspect-logs` needs the `inspect` extra. The E300 row now lists all six causes in `core.py`. A sentence says info findings are `info` in text and JSON, counted as notes in the summary line, and `notice` annotations in GitHub format.
 - New test: every option `--help` prints appears in the README options table.

@@ -586,5 +586,27 @@ class UrlRateTest(unittest.TestCase):
             self.assertIn("84%", w[0].message)
 
 
+class CodeSpanRateTest(unittest.TestCase):
+    def test_numbers_in_inline_code_are_not_rates(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "README.md").write_text(
+                "# T\n\n| Flag | What |\n|---|---|\n"
+                "| `--keeps` | Keep fractions to sweep, the rate of compression (default `0.75 0.5 0.25 0.1`). |\n\n"
+                "Run `tool --threshold 95%` to see it.\n", encoding="utf-8")
+            findings, _ = lint(root, [], None, None, 30, [], None)
+            self.assertEqual([f for f in findings if f.code in ("W201", "W202")], [])
+
+    def test_the_same_numbers_outside_code_still_warn(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "README.md").write_text(
+                "# T\n\n| Flag | What |\n|---|---|\n"
+                "| `--keeps` | Keep fractions to sweep, the rate of compression (default 0.75 0.5 0.25 0.1). |\n\n"
+                "Detection was 95% in the pilot.\n", encoding="utf-8")
+            findings, _ = lint(root, [], None, None, 30, [], None)
+            self.assertEqual(len([f for f in findings if f.code == "W201"]), 2)
+
+
 if __name__ == "__main__":
     unittest.main()
