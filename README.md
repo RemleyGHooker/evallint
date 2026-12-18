@@ -79,12 +79,14 @@ Each scorer becomes an outcome (`score:match`). `--group-by` takes a sample meta
 
 ## Checks
 
+Info findings are listed as `info` in text and JSON output, counted as notes in the summary line (`0 error(s), 0 warning(s), 1 note(s)`), and become `notice` annotations with `--format github`. They never fail a run.
+
 | Code | Severity | What it catches |
 |---|---|---|
 | E101 | error | The writeup cites a file (data, figure, manifest) that is not in the repository. |
 | E102 | error | The cited file exists on your machine but is not committed to git. |
 | E103 | error | A LaTeX `\ref` (or `\autoref`, `\cref`, `\eqref`) points at a label defined in no `.tex` file, so it prints as `??`. |
-| E300 | error | A results file could not be read or has no outcome fields. |
+| E300 | error | A results file could not be read, holds no sample records, or has no true/false outcome fields; or an `--inspect-logs` directory could not be read, holds no logs, or has a log with no pass/fail-scored samples. |
 | E303 | error | A number in a results table cannot be reproduced as k/n from the results files. |
 | E306 | error | The writeup states a sample size (`N=50`, `50 samples`) on a line that cites a results file, and that file holds a different number of scored records. A per-group size counts as correct. |
 | W201 | warning | Rates reported with no count or sample size nearby. |
@@ -116,8 +118,9 @@ Options:
 
 | Option | What it does |
 |---|---|
+| `root` | The repository to lint (default: the current directory). Every path the writeups cite is resolved from here. |
 | `--results FILE ...` | Results files to check the writeup against. |
-| `--inspect-logs DIR` | A directory of Inspect logs to read as results. |
+| `--inspect-logs DIR` | A directory of Inspect logs to read as results. Needs the `inspect` extra (see Install). |
 | `--group-by FIELD` | The record field that names the category. Without it, every record is one group called `all`. |
 | `--outcome FIELD ...` | Which true/false fields to count. Default: every true/false field. |
 | `--min-n N` | Group size below which W301 fires (default 30). |
@@ -168,6 +171,7 @@ This repository's own CI runs that example as written on every push (job `readme
 | 0.8.3 | An object holding records under `records`, `results`, `rows` or `data` got an error saying the list must be under `samples`; a results file with nothing to count printed an empty "Counts from" heading | The error names all five keys; the empty heading is gone; this README's options, exit statuses and JSON keys were checked against the tool |
 | 0.8.5 | W201 read percent-encoded characters inside links as rates: a shields.io badge URL with an encoded plus sign was flagged as a rate with no count | Link targets, image sources and bare URLs are skipped before W201 looks for rates; prose percentages are still checked |
 | 0.8.4 | There was no way to ask which evallint was installed, which matters because `pip install evallint` installs an unrelated package of the same name | `evallint --version` prints this package's version |
+| README, Dec 17 | The options table left out the `root` argument; the E300 row named two of its causes, not all six; info findings were called notes in one place and info in another with no word on why | Every option in `--help` is in the table (a test now checks it), the E300 row lists every cause the code reports, and one sentence above the Checks table says how info findings appear in each format |
 | CI, Dec 15 | The `--format github` example above had never been run inside GitHub Actions | CI runs it on every push, plus a check of the annotation line and exit status on a repo with one known error |
 | README, Dec 14 | The Inspect install line, `pip install 'evallint[inspect]'`, installed the unrelated `evallint` 0.17.0 from PyPI | It installs from this repository |
 

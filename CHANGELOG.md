@@ -1,5 +1,10 @@
 # Changelog
 
+## Docs, 2026-12-17 (no code change, version stays 0.8.5)
+- README checked against `evallint --help` and every code the source reports. The options table gains the `root` argument and notes that `--inspect-logs` needs the `inspect` extra. The E300 row now lists all six causes in `core.py`. A sentence says info findings are `info` in text and JSON, counted as notes in the summary line, and `notice` annotations in GitHub format.
+- New test: every option `--help` prints appears in the README options table.
+- README: a row in the "Fixed recently" table.
+
 ## 0.8.5 (2026-12-16)
 - W201 no longer reads URLs as prose. A badge link whose URL held an encoded plus sign was reported as a rate with no count. Markdown link and image targets, `src`/`srcset`/`href` attributes and bare http(s) URLs are now skipped before W201 and W202 look for rates. Found on vulnscan's README. One new test.
 - README: a row in the "Fixed recently" table.

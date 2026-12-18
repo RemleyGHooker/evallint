@@ -419,6 +419,19 @@ class SelfCheckTests(unittest.TestCase):
         self.assertEqual(len(table), len(set(table)))
         self.assertEqual(table, sorted(table, key=lambda c: ("EWI".index(c[0]), c[1:])))
 
+    def test_readme_options_table_lists_every_option_in_help(self):
+        import re
+        r = subprocess.run([sys.executable, "-m", "evallint.cli", "--help"], capture_output=True, text=True,
+                           env={**__import__("os").environ, "PYTHONPATH": str(self.REPO / "src")})
+        self.assertEqual(r.returncode, 0)
+        in_help = set(re.findall(r"(--[a-z][a-z-]+)", r.stdout)) - {"--help"}
+        readme = (self.REPO / "README.md").read_text(encoding="utf-8")
+        rows = re.findall(r"^\| `([^`]+)` \|", readme, flags=re.M)
+        in_table = {row.split()[0] for row in rows}
+        self.assertTrue(in_help, "no options parsed from --help")
+        self.assertEqual(in_help - in_table, set())
+        self.assertIn("root", in_table)
+
     def test_own_repository_is_clean(self):
         findings, _ = lint(self.REPO)
         self.assertEqual([f.format() for f in findings], [])
