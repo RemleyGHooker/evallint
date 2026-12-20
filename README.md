@@ -2,7 +2,7 @@
 
 A linter for eval writeups. It catches the reporting mistakes a careful reviewer catches in the first five minutes, before the reviewer does.
 
-It came out of an audit of my own research repo. The output below is from that repo before any fixes: four lines of the 24 it printed.
+It came out of an audit of my own research repo. The output below is from that repo before any fixes (vulnscan at 26282bc): four lines of the 24 findings it printed. Rerun with 0.8.6 on Dec 20, the same commit gives the same four lines and the same totals.
 
 ```
 $ evallint .
