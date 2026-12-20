@@ -21,8 +21,8 @@ flowchart LR
     W["Writeup<br/>every .md and .tex file<br/>in the repository"] --> C1
     R["Results (optional)<br/>JSON, JSONL, CSV<br/>or Inspect logs"] --> C2
     subgraph evallint
-        C1["Writeup checks<br/>rates without counts, comparisons<br/>without intervals, cited files that<br/>are missing, dead LaTeX references,<br/>unbacked determinism claims"]
-        C2["Results checks<br/>groups too small for a rate,<br/>table numbers the data cannot<br/>reproduce, sample sizes that do<br/>not match the file cited"]
+        C1["<b>Writeup checks</b><br/>rates with no count<br/>comparisons, no interval<br/>missing cited files<br/>dead LaTeX refs<br/>unbacked determinism"]
+        C2["<b>Results checks</b><br/>groups too small for a rate<br/>table numbers the data<br/>cannot reproduce<br/>sample sizes that do not<br/>match the file cited"]
     end
     C1 --> F["Findings<br/>file, line, code, message"]
     C2 --> F

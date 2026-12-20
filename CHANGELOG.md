@@ -1,5 +1,8 @@
 # Changelog
 
+## Docs, 2026-12-19
+- README: the overview diagram's two check boxes list one check per line, so the rendered boxes no longer break lines mid-phrase. Checked by rendering with mermaid-cli.
+
 ## 0.8.6 (2026-12-18)
 - W201 and W202 skip inline code spans, as 0.8.5 skips URLs. Found on ctxsqueeze's README, where an options row with default `0.75 0.5 0.25 0.1` next to the word rate was flagged. Two tests: numbers in code are not rates; the same numbers in plain text still warn.
 - README: a diagram of how W201 reads a paragraph, and a "Fixed recently" row.
