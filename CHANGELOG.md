@@ -1,5 +1,8 @@
 # Changelog
 
+## Docs, 2026-12-22
+- docs/ideas.md: a design note, not code, for a warning when a writeup names a results-file field that the file does not have, with the vulnscan case that prompted it. README Limits links to it. No rule changed.
+
 ## Docs, 2026-12-19
 - README: the overview diagram's two check boxes list one check per line, so the rendered boxes no longer break lines mid-phrase. Checked by rendering with mermaid-cli.
 

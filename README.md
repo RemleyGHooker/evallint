@@ -162,6 +162,7 @@ This repository's own CI runs that example as written on every push (job `readme
 - E303 only reads markdown and LaTeX table rows. It does not read numbers out of figures.
 - The Inspect reader has only been tested on logs from Inspect's built-in fake model, on inspect-ai 0.3.294.
 - It checks reporting, not science. A repo that passes can still be wrong.
+- It does not check that a field name quoted in a writeup exists in the results file, or means what its name says. [docs/ideas.md](docs/ideas.md) sketches the first check and why the second is out of reach.
 
 ## Fixed recently
 
