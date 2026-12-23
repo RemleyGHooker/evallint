@@ -1,5 +1,8 @@
 # Changelog
 
+## Tests, 2026-12-23
+- E306: a test that a line citing a committed results file not passed with `--results` is not checked. The README's E306 row now says so, and that a line naming two results files is skipped. No rule changed.
+
 ## Docs, 2026-12-22
 - docs/ideas.md: a design note, not code, for a warning when a writeup names a results-file field that the file does not have, with the vulnscan case that prompted it. README Limits links to it. No rule changed.
 

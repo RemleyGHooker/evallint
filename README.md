@@ -88,7 +88,7 @@ Info findings are listed as `info` in text and JSON output, counted as notes in 
 | E103 | error | A LaTeX `\ref` (or `\autoref`, `\cref`, `\eqref`) points at a label defined in no `.tex` file, so it prints as `??`. |
 | E300 | error | A results file could not be read, holds no sample records, or has no true/false outcome fields; or an `--inspect-logs` directory could not be read, holds no logs, or has a log with no pass/fail-scored samples. |
 | E303 | error | A number in a results table cannot be reproduced as k/n from the results files. |
-| E306 | error | The writeup states a sample size (`N=50`, `50 samples`) on a line that cites a results file, and that file holds a different number of scored records. A per-group size counts as correct. |
+| E306 | error | The writeup states a sample size (`N=50`, `50 samples`) on a line that cites a results file, and that file holds a different number of scored records. A per-group size counts as correct. Only files passed with `--results` are checked, and a line that names two results files is skipped. |
 | W201 | warning | Rates reported with no count or sample size nearby. |
 | W202 | warning | Rates compared ("drops", "outperforms") with no interval or test. |
 | W301 | warning | A category has fewer than `--min-n` samples (default 30). |

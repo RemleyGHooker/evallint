@@ -143,6 +143,10 @@ class StatedNTests(unittest.TestCase):
         self.assertEqual(self.run_with("N=50 in the pilot.\n\nFile: `runs/m.json`.\n"), [])
         self.assertEqual(self.run_with("Compare `runs/m.json` (N=50) with `runs/other.json`.\n"), [])
 
+    def test_file_not_passed_with_results_is_not_checked(self):
+        # runs/other.json is committed but was not passed with --results, so its size is unknown to E306
+        self.assertEqual(self.run_with("Results (N=50) are in `runs/other.json`.\n"), [])
+
 
 class TexRefTests(unittest.TestCase):
     TEX = r"""
