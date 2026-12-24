@@ -1,5 +1,8 @@
 # Changelog
 
+## Docs, 2026-12-24
+- README Use section: says evallint calls no model and needs no API key or network. Checked from a fresh clone of 624af13 with the network blocked and an empty tokenizer cache: a run on vulnscan (6 errors, 0 warnings, 2 notes, exit 1 as expected), a self-lint (0/0/0) and an `--inspect-logs` run on stand-in Inspect logs (exit 0) all finished without writing a tokenizer file. No rule changed.
+
 ## Tests, 2026-12-23
 - E306: a test that a line citing a committed results file not passed with `--results` is not checked. The README's E306 row now says so, and that a line naming two results files is skipped. No rule changed.
 

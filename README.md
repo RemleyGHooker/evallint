@@ -77,6 +77,8 @@ evallint . --inspect-logs logs --group-by vulnerability_class
 
 Each scorer becomes an outcome (`score:match`). `--group-by` takes a sample metadata key, `task`, or `model`. Only clean pass/fail scores are counted; errored samples and partial-credit scores are left out and reported.
 
+evallint only reads files: it calls no model and needs no API key or network (checked Dec 24 from a fresh clone, network blocked and tokenizer cache empty: a plain run on vulnscan, a self-lint and an `--inspect-logs` run on stand-in Inspect logs all finished and wrote no tokenizer file).
+
 ## Checks
 
 Info findings are listed as `info` in text and JSON output, counted as notes in the summary line (`0 error(s), 0 warning(s), 1 note(s)`), and become `notice` annotations with `--format github`. They never fail a run.
