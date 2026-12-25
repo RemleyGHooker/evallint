@@ -1,6 +1,7 @@
 # Changelog
 
 ## Docs, 2026-12-24
+- docs/ideas.md: a design note on an I204 false positive found on vulnscan ("deterministic" quoted in a table's Before column), why a file-wide "runs vary" clearance was rejected, and two narrower options. No code changed. The note's own two paragraphs carry `evallint: ignore I204`, since they quote the word.
 - README Use section: says evallint calls no model and needs no API key or network. Checked from a fresh clone of 624af13 with the network blocked and an empty tokenizer cache: a run on vulnscan (6 errors, 0 warnings, 2 notes, exit 1 as expected), a self-lint (0/0/0) and an `--inspect-logs` run on stand-in Inspect logs (exit 0) all finished without writing a tokenizer file. No rule changed.
 
 ## Tests, 2026-12-23

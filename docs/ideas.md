@@ -55,3 +55,22 @@ The proposed check would report `excluded_for_error` (the file has `excluded_for
 ### What it would not do
 
 It would not catch `raw_error_rows`. That field exists; it just means something else. Only a test of the code that writes it can catch that, which is how it was found.
+
+## I204 on a word quoted as past wording
+
+Not built. Written Dec 24, 2026.
+
+### What happened
+
+evallint 0.8.6 on vulnscan (4ea2585) gives an I204 note at README.md line 180. The word "deterministic" there sits in the Before column of a table of December changes: the row says the seed used to be described as making runs deterministic, and the After column says it is now stated plainly as recorded with no effect. Line 83 of the same file says samples are not repeatable. So the note is a false positive. <!-- evallint: ignore I204 -->
+
+### The tempting fix, and why not
+
+The note's message ends "State it, or say runs vary", which reads as if a file that says runs vary would clear I204. Clearing the whole file on a phrase like "not repeatable" would fix this case, but it would also hide the case I204 is most worth having for: a writeup that claims "deterministic" in one place and admits "runs vary" in another. That is a contradiction a reader should hear about, so the file-wide clearance is not worth it. <!-- evallint: ignore I204 -->
+
+### What would be worth trying instead
+
+- Skip a table cell whose column header is "Before" (or "Old", "Was"), the way fenced code and inline code are skipped. Narrow, and the same skip would help W201 and W202 on before-and-after tables.
+- Reword the message's ending to "State it, or replace the claim with one that says runs vary", so it does not suggest that adding a sentence elsewhere clears it.
+
+Until then, a single line can be silenced with `<!-- evallint: ignore I204 -->`, which is tested.
