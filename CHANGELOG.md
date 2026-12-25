@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.8.7, 2026-12-25
+- README: a diagram of how I204 reads a file, under Fixed recently, rendered to check it.
 - I204 skips the cells of a Markdown table column headed Before, Old or Was, since they quote past wording. Other columns, prose and tables without such a header are read as before. Found on vulnscan c3c7e73, README.md line 180; four new test cases. W201 and W202 are unchanged. A cell containing an escaped pipe may be split in the wrong place, which could blank the wrong cell in such a table.
 
 ## Docs, 2026-12-24

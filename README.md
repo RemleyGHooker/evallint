@@ -181,6 +181,18 @@ flowchart LR
     N -->|no| W["W201 warning"]
 ```
 
+How I204 reads a file since 0.8.7. The table step is the 0.8.7 fix:
+
+```mermaid
+flowchart LR
+    F["file"] --> E{"says what pins runs?<br/>seed value, temperature 0,<br/>cache, scripted stand-in"}
+    E -->|yes| OK["nothing reported"]
+    E -->|no| B["blank table columns headed<br/>Before, Old or Was (0.8.7)"]
+    B --> S{"a sentence claims<br/>deterministic, seeded or<br/>exactly reproducible runs?"}
+    S -->|"no, or negated"| OK
+    S -->|yes| I["I204 note,<br/>one per paragraph"]
+```
+
 | Version | Before | After |
 |---|---|---|
 | 0.8.7 | I204 flagged "deterministic" in the Before column of vulnscan's table of December changes, a quote of the old wording in a file that says samples are not repeatable | I204 skips table columns headed Before, Old or Was; the same words in another column or in prose still get the note (tested) |
