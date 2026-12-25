@@ -181,7 +181,7 @@ flowchart LR
     N -->|no| W["W201 warning"]
 ```
 
-How I204 reads a file since 0.8.7. The table step is the 0.8.7 fix:
+How I204 reads a file since 0.8.7. The table step is the 0.8.7 fix; 0.8.8 keeps escaped pipes inside their cell:
 
 ```mermaid
 flowchart LR
@@ -195,6 +195,7 @@ flowchart LR
 
 | Version | Before | After |
 |---|---|---|
+| 0.8.8 | A table cell holding an escaped pipe (`a \| b`) was split in two, which shifted the columns, so I204 could skip the wrong one | Cells split only on unescaped pipes; tested with a Before column to the right of such a cell |
 | 0.8.7 | I204 flagged "deterministic" in the Before column of vulnscan's table of December changes, a quote of the old wording in a file that says samples are not repeatable | I204 skips table columns headed Before, Old or Was; the same words in another column or in prose still get the note (tested) |
 | 0.8.6 | W201 read numbers inside inline code as rates: a README options row giving a default of `0.75 0.5 0.25 0.1` next to the word rate was flagged | Inline code spans are skipped before W201 and W202 look for rates; the same numbers in plain text still warn (both cases are tested) |
 | 0.8.1 | A version number such as 0.10.0 in a changelog heading was read as a rate and reported under W201 | Version numbers are no longer read as rates |

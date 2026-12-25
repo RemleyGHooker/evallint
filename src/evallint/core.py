@@ -178,13 +178,15 @@ _DET_EVIDENCE = re.compile(r"temperature\W{0,12}(?:(?:of|at|to|is|was|set to|fix
 _SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
 # A table column headed Before, Old or Was quotes past wording, not a claim the writeup makes now.
 _PAST_HEADER = re.compile(r"^(?:before|old|was)$", re.I)
+# a pipe escaped as \| belongs to the cell, so split only on the others
+_CELL_SPLIT = re.compile(r"(?<!\\)\|")
 
 
 def _table_cells(line: str) -> list[str] | None:
     stripped = line.strip()
     if not (stripped.startswith("|") and stripped.endswith("|") and len(stripped) > 1):
         return None
-    return [c.strip() for c in stripped[1:-1].split("|")]
+    return [c.strip() for c in _CELL_SPLIT.split(stripped[1:-1])]
 
 
 def _blank_past_columns(text: str) -> str:

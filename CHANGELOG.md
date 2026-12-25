@@ -1,8 +1,11 @@
 # Changelog
 
+## 0.8.8, 2026-12-25
+- Table cells are split only on pipes that are not escaped, so a cell such as `a \| b` stays one cell and a Before, Old or Was column to its right is still the one I204 skips. This fixes the limit noted under 0.8.7. One new test case, written to fail first.
+
 ## 0.8.7, 2026-12-25
 - README: a diagram of how I204 reads a file, under Fixed recently, rendered to check it.
-- I204 skips the cells of a Markdown table column headed Before, Old or Was, since they quote past wording. Other columns, prose and tables without such a header are read as before. Found on vulnscan c3c7e73, README.md line 180; four new test cases. W201 and W202 are unchanged. A cell containing an escaped pipe may be split in the wrong place, which could blank the wrong cell in such a table.
+- I204 skips the cells of a Markdown table column headed Before, Old or Was, since they quote past wording. Other columns, prose and tables without such a header are read as before. Found on vulnscan c3c7e73, README.md line 180; four new test cases. W201 and W202 are unchanged. A cell containing an escaped pipe may be split in the wrong place, which could blank the wrong cell in such a table. (Fixed in 0.8.8.)
 
 ## Docs, 2026-12-24
 - docs/ideas.md: a design note on an I204 false positive found on vulnscan ("deterministic" quoted in a table's Before column), why a file-wide "runs vary" clearance was rejected, and two narrower options. No code changed. The note's own two paragraphs carry `evallint: ignore I204`, since they quote the word.

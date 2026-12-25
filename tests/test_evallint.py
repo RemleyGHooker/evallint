@@ -499,6 +499,9 @@ class DeterminismTests(unittest.TestCase):
         # prose elsewhere in the file still counts
         self.assertEqual(self.notes(table.format(h="Before", after="Recorded") + "\nAll runs are deterministic.\n"),
                          [("I204", 5)])
+        # an escaped pipe inside an earlier cell does not shift the columns
+        self.assertEqual(self.notes("| Command | Before | After |\n|---|---|---|\n"
+                                    "| `a \\| b` | Described as making runs deterministic | Recorded |\n"), [])
         # a table with no such header is read as before
         self.assertEqual(self.notes(table.format(h="Then", after="Recorded")), [("I204", 1)])
 
