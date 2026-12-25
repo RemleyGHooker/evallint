@@ -489,6 +489,19 @@ class DeterminismTests(unittest.TestCase):
     def test_inline_ignore_works(self):
         self.assertEqual(self.notes("All runs are deterministic. <!-- evallint: ignore I204 -->\n"), [])
 
+    def test_before_column_of_a_table_is_skipped(self):
+        table = ("| Area | {h} | After |\n|---|---|---|\n"
+                 "| Seed | Described as making runs deterministic | {after} |\n")
+        for header in ("Before", "Old", "was"):
+            self.assertEqual(self.notes(table.format(h=header, after="Recorded, with no effect")), [], header)
+        # the same words in the After column still count
+        self.assertEqual(self.notes(table.format(h="Before", after="All runs are deterministic")), [("I204", 1)])
+        # prose elsewhere in the file still counts
+        self.assertEqual(self.notes(table.format(h="Before", after="Recorded") + "\nAll runs are deterministic.\n"),
+                         [("I204", 5)])
+        # a table with no such header is read as before
+        self.assertEqual(self.notes(table.format(h="Then", after="Recorded")), [("I204", 1)])
+
 
 class CliTests(unittest.TestCase):
     def test_exit_codes(self):

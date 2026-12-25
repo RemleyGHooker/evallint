@@ -58,7 +58,7 @@ It would not catch `raw_error_rows`. That field exists; it just means something 
 
 ## I204 on a word quoted as past wording
 
-Not built. Written Dec 24, 2026.
+Written Dec 24, 2026. The first option below was built in 0.8.7 (Dec 25), for I204 only; the message wording is unchanged.
 
 ### What happened
 

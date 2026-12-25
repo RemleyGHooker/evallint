@@ -176,6 +176,35 @@ _DET_EVIDENCE = re.compile(r"temperature\W{0,12}(?:(?:of|at|to|is|was|set to|fix
                            r"|\bgreedy\b|\bargmax\b|\bcached?\b|\breplay(?:ed|s)?\b|\bmock\w*|\bstand-in\b|\bscripted\b"
                            r"|\bno model\b|\bpure function", re.I)
 _SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
+# A table column headed Before, Old or Was quotes past wording, not a claim the writeup makes now.
+_PAST_HEADER = re.compile(r"^(?:before|old|was)$", re.I)
+
+
+def _table_cells(line: str) -> list[str] | None:
+    stripped = line.strip()
+    if not (stripped.startswith("|") and stripped.endswith("|") and len(stripped) > 1):
+        return None
+    return [c.strip() for c in stripped[1:-1].split("|")]
+
+
+def _blank_past_columns(text: str) -> str:
+    """Blank the cells of any Markdown table column headed Before, Old or Was. Line count is kept."""
+    lines = text.splitlines()
+    out = list(lines)
+    past: set[int] = set()
+    in_table = False
+    for i, line in enumerate(lines):
+        cells = _table_cells(line)
+        if cells is None:
+            in_table, past = False, set()
+            continue
+        if not in_table:
+            in_table = True
+            past = {j for j, c in enumerate(cells) if _PAST_HEADER.match(c)}
+            continue
+        if past and not all(re.fullmatch(r":?-{3,}:?", c) for c in cells):
+            out[i] = "| " + " | ".join("" if j in past else c for j, c in enumerate(cells)) + " |"
+    return "\n".join(out)
 
 
 def check_determinism(root: Path, docs: list[Path]) -> list[Finding]:
@@ -191,7 +220,7 @@ def check_determinism(root: Path, docs: list[Path]) -> list[Finding]:
         text = doc.read_text(encoding="utf-8", errors="replace")
         if _DET_EVIDENCE.search(text):
             continue
-        for start, lines in _paragraphs(text):
+        for start, lines in _paragraphs(_blank_past_columns(text)):
             para = " ".join(lines)
             for sentence in _SENTENCE_SPLIT.split(para):
                 hit = _DET_STRONG.search(sentence)

@@ -101,7 +101,7 @@ Info findings are listed as `info` in text and JSON output, counted as notes in 
 | I204 | info | Says runs are deterministic, seeded or exactly reproducible, and the file never says what pins them. |
 | I304 | info | Samples in an Inspect log left out of the counts (errored, unscored, or not pass/fail). |
 
-I204 is deliberately narrow. Plain "reproducible" does not trigger it, since explaining how to rerun something is fine. "Deterministic" counts only in a sentence about runs or their outputs, so a deterministic function or rule is left alone, and so is "not deterministic". Any mention in the file of a seed value, temperature 0, a cache or a scripted stand-in clears it. It exists because a paper I audited said "deterministic run manifests" for a pipeline whose seed option was recorded and never used.
+I204 is deliberately narrow. Plain "reproducible" does not trigger it, since explaining how to rerun something is fine. "Deterministic" counts only in a sentence about runs or their outputs, so a deterministic function or rule is left alone, and so is "not deterministic". Any mention in the file of a seed value, temperature 0, a cache or a scripted stand-in clears it. Since 0.8.7 it skips the cells of a Markdown table column headed Before, Old or Was, which quote past wording rather than make a claim; the other columns and the prose around the table are read as before. It exists because a paper I audited said "deterministic run manifests" for a pipeline whose seed option was recorded and never used.
 
 With `--results` or `--inspect-logs`, it also prints every count with its rate and 95% Wilson interval, ready to paste.
 
@@ -183,6 +183,7 @@ flowchart LR
 
 | Version | Before | After |
 |---|---|---|
+| 0.8.7 | I204 flagged "deterministic" in the Before column of vulnscan's table of December changes, a quote of the old wording in a file that says samples are not repeatable | I204 skips table columns headed Before, Old or Was; the same words in another column or in prose still get the note (tested) |
 | 0.8.6 | W201 read numbers inside inline code as rates: a README options row giving a default of `0.75 0.5 0.25 0.1` next to the word rate was flagged | Inline code spans are skipped before W201 and W202 look for rates; the same numbers in plain text still warn (both cases are tested) |
 | 0.8.1 | A version number such as 0.10.0 in a changelog heading was read as a rate and reported under W201 | Version numbers are no longer read as rates |
 | 0.8.3 | An object holding records under `records`, `results`, `rows` or `data` got an error saying the list must be under `samples`; a results file with nothing to count printed an empty "Counts from" heading | The error names all five keys; the empty heading is gone; this README's options, exit statuses and JSON keys were checked against the tool |

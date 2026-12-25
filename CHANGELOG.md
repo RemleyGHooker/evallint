@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.8.7, 2026-12-25
+- I204 skips the cells of a Markdown table column headed Before, Old or Was, since they quote past wording. Other columns, prose and tables without such a header are read as before. Found on vulnscan c3c7e73, README.md line 180; four new test cases. W201 and W202 are unchanged. A cell containing an escaped pipe may be split in the wrong place, which could blank the wrong cell in such a table.
+
 ## Docs, 2026-12-24
 - docs/ideas.md: a design note on an I204 false positive found on vulnscan ("deterministic" quoted in a table's Before column), why a file-wide "runs vary" clearance was rejected, and two narrower options. No code changed. The note's own two paragraphs carry `evallint: ignore I204`, since they quote the word.
 - README Use section: says evallint calls no model and needs no API key or network. Checked from a fresh clone of 624af13 with the network blocked and an empty tokenizer cache: a run on vulnscan (6 errors, 0 warnings, 2 notes, exit 1 as expected), a self-lint (0/0/0) and an `--inspect-logs` run on stand-in Inspect logs (exit 0) all finished without writing a tokenizer file. No rule changed.
