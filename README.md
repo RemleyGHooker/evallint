@@ -156,6 +156,8 @@ jobs:
 
 The job fails when there are errors. Add `--strict` to fail on warnings too.
 
+The example installs whatever is on `main`, so a new or stricter rule can start failing your job without a change on your side. To avoid that, pin a commit, as in `pip install git+https://github.com/RemleyGHooker/evallint@eb3a5cf` (0.8.8); ctxsqueeze and chekhov-subtext pin it that way.
+
 This repository's own CI runs that example as written on every push (job `readme-example`), installing the pushed commit from GitHub, and checks that a small repo with one missing results file gets one `::error` line and exit status 1. Whether GitHub then draws those lines as comments on a pull request has not been checked here.
 
 ## Limits

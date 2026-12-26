@@ -1,5 +1,8 @@
 # Changelog
 
+## Docs, 2026-12-26
+- README, In GitHub Actions: says the example installs `main`, so a new rule can fail a user's job unannounced, and shows pinning a commit (eb3a5cf, 0.8.8), as ctxsqueeze and chekhov-subtext do.
+
 ## 0.8.8, 2026-12-25
 - Table cells are split only on pipes that are not escaped, so a cell such as `a \| b` stays one cell and a Before, Old or Was column to its right is still the one I204 skips. This fixes the limit noted under 0.8.7. One new test case, written to fail first.
 
