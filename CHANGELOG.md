@@ -1,5 +1,8 @@
 # Changelog
 
+## Tests, 2026-12-27
+- New test: each row of the README rules table has the severity core.py gives that code, and there are 15 rows. The existing test already checked the codes and their order. Checked by deleting the I203 row and by changing W305's severity in the README; each made it fail.
+
 ## Docs, 2026-12-27
 - README and docs/img/make_figures.py: the before-and-after chart was counted with 0.8.6, and rerunning it now gives one note fewer on the after commit (6947098: 6/0/1 with 0.8.8, since 0.8.7 skips a table's Before column for I204). Both now say so, and give vulnscan main 58572c6 as 6/0/0. The before commit (26282bc) still gives 11/7/6 and the same four quoted lines with 0.8.8. The chart image is unchanged, since it records the 0.8.6 counts.
 

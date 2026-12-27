@@ -423,6 +423,15 @@ class SelfCheckTests(unittest.TestCase):
         self.assertEqual(len(table), len(set(table)))
         self.assertEqual(table, sorted(table, key=lambda c: ("EWI".index(c[0]), c[1:])))
 
+    def test_readme_severity_matches_the_code(self):
+        """Docs, Dec 27: each table row's severity is the one core.py gives that code, and there are 15 rows."""
+        import re
+        source = (self.REPO / "src" / "evallint" / "core.py").read_text(encoding="utf-8")
+        in_code = set(re.findall(r'Finding\(\s*"([EWI]\d{3})",\s*"([a-z]+)"', source))
+        rows = set(re.findall(r"^\| ([EWI]\d{3}) \| ([a-z]+) \|", (self.REPO / "README.md").read_text(encoding="utf-8"), flags=re.M))
+        self.assertEqual(rows, in_code)
+        self.assertEqual(len(rows), 15)
+
     def test_readme_options_table_lists_every_option_in_help(self):
         import re
         r = subprocess.run([sys.executable, "-m", "evallint.cli", "--help"], capture_output=True, text=True,
