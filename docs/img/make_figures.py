@@ -1,7 +1,9 @@
 """Draws the picture used in README.md. Needs matplotlib only:  python3 docs/img/make_figures.py
 
 The counts are what `evallint .` printed on github.com/RemleyGHooker/vulnscan at two commits:
-26282bc (before the December 2026 fixes) and 6947098 (after). Rerun evallint there to check them.
+26282bc (before the December 2026 fixes) and 6947098 (after), counted with evallint 0.8.6.
+Rerun evallint there to check them; from 0.8.7 the after commit gives one note fewer (I204 skips a
+table's Before column), as the README says.
 """
 from pathlib import Path
 

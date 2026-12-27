@@ -2,7 +2,7 @@
 
 A linter for eval writeups. It catches the reporting mistakes a careful reviewer catches in the first five minutes, before the reviewer does.
 
-It came out of an audit of my own research repo. The output below is from that repo before any fixes (vulnscan at 26282bc): four lines of the 24 findings it printed. Rerun with 0.8.6 on Dec 20, the same commit gives the same four lines and the same totals.
+It came out of an audit of my own research repo. The output below is from that repo before any fixes (vulnscan at 26282bc): four lines of the 24 findings it printed. Rerun with 0.8.6 on Dec 20 and with 0.8.8 on Dec 27, the same commit gives the same four lines and the same totals.
 
 ```
 $ evallint .
@@ -41,6 +41,8 @@ evallint was written while reviewing [vulnscan](https://github.com/RemleyGHooker
 ![evallint findings on vulnscan before and after the December 2026 fixes](docs/img/vulnscan_before_after.png)
 
 The warnings that went away were rates printed without counts and comparisons without intervals. The errors that went away were references to things that did not exist. The six errors that remain are all the same kind: the writeup names pilot result files that have not been committed, which is a true statement about that repository and stays flagged until they are.
+
+The chart was counted with evallint 0.8.6. Rerun with 0.8.8 on Dec 27, the after commit (6947098) gives 6 errors, 0 warnings and 1 note: 0.8.7 stopped I204 reading a table's Before column, which removed one of the two notes. The other note is a promotional heading in vulnscan's usage guide, reworded on Dec 24, so vulnscan's main (58572c6) gives 6 errors, 0 warnings and 0 notes.
 
 ## Install
 
