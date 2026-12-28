@@ -29,7 +29,7 @@ flowchart LR
     F --> T["Terminal"]
     F --> J["JSON"]
     F --> G["Pull request annotations"]
-    F --> X{"Any errors?"}
+    F --> X{"Any errors?<br/>(or warnings, with --strict)"}
     X -- yes --> E1["exit 1: the build fails"]
     X -- no --> E0["exit 0"]
 ```

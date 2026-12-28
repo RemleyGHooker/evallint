@@ -1,5 +1,8 @@
 # Changelog
 
+## Docs, 2026-12-28
+- README overview diagram: the exit step said only "Any errors?", but `--strict` also fails on warnings. It now says so. Checked by running a one-warning file: exit 0 without `--strict`, 1 with it. The other two diagrams (how W201 reads a paragraph, how I204 reads a file) were rendered and still match core.py.
+
 ## Tests, 2026-12-27
 - New test: each row of the README rules table has the severity core.py gives that code, and there are 15 rows. The existing test already checked the codes and their order. Checked by deleting the I203 row and by changing W305's severity in the README; each made it fail.
 
