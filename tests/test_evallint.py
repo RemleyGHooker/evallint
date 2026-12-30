@@ -423,6 +423,33 @@ class SelfCheckTests(unittest.TestCase):
         self.assertEqual(len(table), len(set(table)))
         self.assertEqual(table, sorted(table, key=lambda c: ("EWI".index(c[0]), c[1:])))
 
+    def test_readme_actions_example_matches_the_ci_job(self):
+        """Docs, Dec 29: the README says CI runs its GitHub Actions example as written. The
+        example's steps (run lines and python-version) must be the readme-example job's, the
+        pip line apart: CI installs the pushed commit instead of main."""
+        import re
+        readme = (self.REPO / "README.md").read_text(encoding="utf-8")
+        section = readme.split("## In GitHub Actions", 1)[1]
+        example = re.search(r"```yaml\n(.*?)```", section, re.S).group(1)
+        workflow = (self.REPO / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
+        job = re.search(r"^  readme-example:\n(.*?)(?=^  \S|\Z)", workflow, re.S | re.M).group(1)
+        job_steps = job.split("- name:", 1)[0]  # the steps before the annotation check
+
+        def steps(text):
+            runs = [r.strip() for r in re.findall(r"- run: (.+)", text)]
+            py = re.findall(r'python-version: "([^"]+)"', text)
+            uses = re.findall(r"- uses: (\S+)", text)
+            return runs, py, uses
+
+        ex_runs, ex_py, ex_uses = steps(example)
+        ci_runs, ci_py, ci_uses = steps(job_steps)
+        self.assertEqual(ex_py, ci_py)
+        self.assertEqual(ex_uses, ci_uses)
+        self.assertEqual(len(ex_runs), len(ci_runs))
+        self.assertTrue(ex_runs[0].startswith("pip install git+https://github.com/RemleyGHooker/evallint"))
+        self.assertTrue(ci_runs[0].startswith('pip install "git+https://github.com/${{ github.repository }}'))
+        self.assertEqual(ex_runs[1:], ci_runs[1:])
+
     def test_readme_severity_matches_the_code(self):
         """Docs, Dec 27: each table row's severity is the one core.py gives that code, and there are 15 rows."""
         import re

@@ -1,5 +1,8 @@
 # Changelog
 
+## Tests, 2026-12-29
+- New test: the README's GitHub Actions example has the same steps as the `readme-example` CI job (actions, Python version and the `evallint` command), apart from the install line, where CI installs the pushed commit. The README says CI runs that example as written; until now nothing checked that the two stayed in step. Checked by adding `--strict` to the README's command and, separately, by changing its Python version; each made it fail.
+
 ## Docs, 2026-12-28
 - README overview diagram: the exit step said only "Any errors?", but `--strict` also fails on warnings. It now says so. Checked by running a one-warning file: exit 0 without `--strict`, 1 with it. The other two diagrams (how W201 reads a paragraph, how I204 reads a file) were rendered and still match core.py.
 
